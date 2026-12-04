@@ -1,0 +1,21 @@
+{
+  "name": "commitdev",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "bun run --filter '*' typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test": "bun test",
+    "db:types": "supabase gen types typescript --local > packages/shared/src/db.types.ts",
+    "build:cli": "bun run --filter @commitdev/cli build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/bun": "1.3.12",
+    "typescript": "5.8.3"
+  }
+}
