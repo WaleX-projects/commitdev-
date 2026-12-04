@@ -1,0 +1,1 @@
+-- Seed file for local development (intentionally minimal; users are created via Supabase Auth).
