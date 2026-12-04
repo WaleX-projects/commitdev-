@@ -1,0 +1,64 @@
+# CommitDev
+
+Turn Git coding activity into engaging developer social posts for LinkedIn, X, Dev.to, and Hashnode.
+
+## Repository Structure
+
+- `packages/shared` — Zod schemas, tag parser (`parseCommitTags`), constants, and generated Supabase `db.types.ts`
+- `apps/server` — Hono HTTP API, background worker, GitHub App client, Anthropic agent loop, safety gates, and platform publishers
+- `apps/cli` — `cdv` (`commitdev`) CLI built with Bombshell (`@bomb.sh/args`, `@clack/prompts`)
+- `supabase/` — SQL migrations, RLS policies, realtime/storage/RPC setup, and RLS tests
+
+## Local Setup
+
+1. **Install dependencies**:
+
+   ```sh
+   bun install
+   ```
+2. **Start local Supabase**:
+
+   ```sh
+   bunx supabase start
+   ```
+3. **Configure environment**:
+   Copy `.env.example` to `.env` and populate `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CREDENTIALS_ENCRYPTION_KEY` (`openssl rand -base64 32`), and `PUBLISH_DRY_RUN=1` for local development.
+4. **Run the server**:
+
+   ```sh
+   bun run --filter @commitdev/server dev
+   ```
+
+   Or via Docker Compose:
+
+   ```sh
+   docker compose up --build
+   ```
+
+## GitHub App & OAuth Setup
+
+- **GitHub App**: Create a GitHub App with **Read-only** permissions for `Contents`, `Metadata`, `Pull requests`, and `Commit statuses`. Subscribe to `push` and `installation` webhook events pointing to `${SERVER_PUBLIC_URL}/webhooks/github` with `GITHUB_WEBHOOK_SECRET`. Set `GITHUB_APP_ID` and newline-escaped `GITHUB_APP_PRIVATE_KEY`.
+- **LinkedIn OAuth**: Enable `openid`, `profile`, and `w_member_social` scopes. Callback URL: `${SERVER_PUBLIC_URL}/integrations/linkedin/callback`.
+- **X OAuth 2.0 (PKCE)**: Enable `tweet.read`, `tweet.write`, `users.read`, `offline.access`. Callback URL: `${SERVER_PUBLIC_URL}/integrations/x/callback`.
+- **Dev.to / Hashnode**: Users supply their API keys via `cdv connect devto|hashnode` or `PUT /integrations/:platform/key`.
+
+## CLI Usage & Release
+
+Run locally:
+
+```sh
+bun run --filter @commitdev/cli dev -- --help
+```
+
+Build standalone executables for all four targets (`linux-x64`, `darwin-arm64`, `darwin-x64`, `windows-x64`) by pushing a `cli-v*` tag (handled by `.github/workflows/release-cli.yml`), which publishes binaries, `SHA256SUMS`, and `cli-version.json`.
+
+## Web app contract
+
+The web UI is built separately against Supabase and the server API (`GET /openapi.json` for full OpenAPI 3.1 schema, `@commitdev/shared` for Zod schemas and `Database` types):
+
+- **Direct Supabase access (`@supabase/supabase-js`)**: Reads/writes `profiles`, `repos`, `agent_runs`, `agent_run_events`, `agent_questions`, `drafts` (edits `final_content`, `title`, `scheduled_at`, or sets `status='rejected'`), `media`, `posts`, `style_profile`, and `integrations` metadata (never `credentials_encrypted`). Subscribes to Realtime on `agent_runs`, `agent_run_events`, `agent_questions`, `drafts`, and `posts`.
+- **Server API calls**: Device approval (`POST /auth/device/approve`), repo listing/linking (`GET /github/repos`, `POST /repos/link`), manual runs (`POST /runs/trigger`), draft approval/regeneration/compose (`POST /drafts/:id/approve`, `POST /drafts/:id/regenerate`, `POST /drafts/compose`), media upload URLs (`POST /media/upload-url`), and integration OAuth/keys (`GET /integrations/:platform/start`, `PUT /integrations/:platform/key`).
+- **Required web pages at `WEB_PUBLIC_URL`**:
+  - `/device` — Authenticates the user (if needed), accepts the 8-character `user_code` (optionally pre-filled via `?code=`), and calls `POST /auth/device/approve` with the user's Supabase access token and current `refresh_token`.
+  - `/integrations` — Platform connection settings page; handles `?connected=<platform>` redirect after LinkedIn/X OAuth callback.
+  - `/download` — CLI installation instructions (`scripts/install.sh` / `scripts/install.ps1`) and links from `GET /cli/latest`.
