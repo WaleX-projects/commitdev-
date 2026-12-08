@@ -7,6 +7,8 @@ import {
   type PublishResult,
 } from './types.ts'
 
+const LINKEDIN_API_VERSION = '202611'
+
 export interface LinkedInCredentials {
   access_token: string
   refresh_token?: string
@@ -66,7 +68,7 @@ export class LinkedInPublisher implements Publisher {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
-          'LinkedIn-Version': '202401',
+          'LinkedIn-Version': LINKEDIN_API_VERSION,
           'X-Restli-Protocol-Version': '2.0.0',
         },
         body: JSON.stringify({
@@ -139,7 +141,7 @@ export class LinkedInPublisher implements Publisher {
       headers: {
         Authorization: `Bearer ${creds.access_token}`,
         'Content-Type': 'application/json',
-        'LinkedIn-Version': '202401',
+        'LinkedIn-Version': LINKEDIN_API_VERSION,
         'X-Restli-Protocol-Version': '2.0.0',
       },
       body: JSON.stringify(payload),

@@ -351,13 +351,29 @@ export function createApp(deps: AppDependencies = {}) {
       return c.json(errorJson('NOT_FOUND', 'Repository not found'), 404)
     }
 
+    const requestedRef = parsed.data.sha_to ?? parsed.data.branch ?? (repo.default_branch as string)
+    let shaTo = requestedRef
+    if (!/^[a-f0-9]{7,64}$/i.test(requestedRef)) {
+      if (!repo.installation_id) {
+        return c.json(
+          errorJson('GITHUB_APP_NOT_INSTALLED', 'Install the GitHub App to resolve branch names'),
+          422,
+        )
+      }
+      shaTo = await github.getCommitSha(
+        Number(repo.installation_id),
+        repo.full_name as string,
+        requestedRef,
+      )
+    }
+
     let commitMessages: string[] = []
     if (repo.installation_id) {
       const commits = await github.getCommitsInRange(
         Number(repo.installation_id),
         repo.full_name as string,
         parsed.data.sha_from ?? null,
-        parsed.data.sha_to,
+        shaTo,
         repo.default_branch as string,
       )
       commitMessages = commits.map((cm) => cm.message)
@@ -381,7 +397,7 @@ export function createApp(deps: AppDependencies = {}) {
         repo_id: repo.id,
         trigger: 'manual',
         sha_from: parsed.data.sha_from ?? null,
-        sha_to: parsed.data.sha_to,
+        sha_to: shaTo,
         branch: parsed.data.branch ?? repo.default_branch,
         commit_messages: commitMessages,
         platforms,

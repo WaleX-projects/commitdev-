@@ -115,8 +115,8 @@ export const LinkRepoResponseSchema = z.object({
 export const TriggerRunRequestSchema = z.object({
   repo_id: z.string().uuid(),
   sha_from: z.string().min(7).max(64).optional(),
-  sha_to: z.string().min(7).max(64),
-  branch: z.string().min(1).optional(),
+  sha_to: z.string().min(1).max(255).optional(),
+  branch: z.string().min(1).max(255).optional(),
   platforms: z.array(PlatformSchema).optional(),
   trigger: z.literal('manual').default('manual'),
 })

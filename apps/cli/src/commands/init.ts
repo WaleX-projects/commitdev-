@@ -57,7 +57,7 @@ export async function cmdInit(): Promise<void> {
   foundRepo = await fetchRepos()
   if (!foundRepo) {
     spin.stop(theme.warning('GitHub App is not yet installed on this repository.'))
-    const installUrl = 'https://github.com/apps/commitdev/installations/new'
+    const installUrl = 'https://github.com/apps/commit2dev/installations/new'
     console.log(`Install the CommitDev GitHub App here: ${theme.accent(installUrl)}`)
     openBrowser(installUrl)
 

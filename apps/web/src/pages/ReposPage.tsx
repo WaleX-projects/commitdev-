@@ -74,13 +74,13 @@ export function ReposPage() {
   }
 
   async function handleTriggerRun(repo: RepoRow) {
-    const shaTo = (shaInputs[repo.id] ?? repo.default_branch).trim()
+    const shaTo = (shaInputs[repo.id] ?? '').trim()
     setErr(null)
     setMsg(null)
     try {
       const res = await api.triggerRun({
         repo_id: repo.id,
-        sha_to: shaTo,
+        sha_to: shaTo || undefined,
         branch: repo.default_branch,
       })
       setMsg(`Queued manual run ${res.run.id.slice(0, 8)} for ${repo.full_name}.`)

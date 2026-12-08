@@ -94,7 +94,7 @@ export const api = {
   triggerRun: (input: {
     repo_id: string
     sha_from?: string
-    sha_to: string
+    sha_to?: string
     branch?: string
     platforms?: Platform[]
   }) =>

@@ -55,7 +55,7 @@ export async function cmdDrafts(all: boolean, jsonFlag: boolean): Promise<void> 
   const ctx = await getAuthenticatedContext()
   let query = ctx.supabase
     .from('drafts')
-    .select('id, platform, title, final_content, status, is_suggestion, created_at')
+    .select('id, platform, title, final_content, status, is_suggestion, created_at, error')
     .eq('user_id', ctx.userId)
     .order('created_at', { ascending: false })
     .limit(50)
@@ -81,6 +81,9 @@ export async function cmdDrafts(all: boolean, jsonFlag: boolean): Promise<void> 
     console.log(
       `${theme.mint(d.id.slice(0, 8))} ${theme.accent(d.platform.padEnd(8))} ${theme.dim(d.status.padEnd(10))} ${preview}`,
     )
+    if (d.status === 'failed' && d.error) {
+      console.log(`  ${theme.error(d.error)}`)
+    }
   }
 }
 

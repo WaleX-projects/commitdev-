@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { env, platform } from 'node:process'
 
 export const CLI_VERSION = '0.1.0'
 
@@ -23,13 +24,13 @@ export interface CliSession {
   user_id?: string
 }
 
-const DEFAULT_SERVER_URL = process.env.CDV_DEFAULT_SERVER_URL ?? 'http://127.0.0.1:8787'
-const DEFAULT_SUPABASE_URL = process.env.CDV_DEFAULT_SUPABASE_URL ?? 'http://127.0.0.1:54321'
-const DEFAULT_SUPABASE_ANON_KEY = process.env.CDV_DEFAULT_SUPABASE_ANON_KEY ?? ''
+const SERVER_URL = env.SERVER_PUBLIC_URL ?? 'http://127.0.0.1:8787'
+const SUPABASE_URL = env.SUPABASE_URL ?? 'https://srbmrjvxgjjzwzpqylen.supabase.co'
+const SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY ?? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyYm1yanZ4Z2pqend6cHF5bGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NzIxNTMsImV4cCI6MjEwMzE0ODE1M30.uWWfZW5IVXBslMTqiTbI-Jy7yJIZM9P4lERnhim3TRY'
 
 export function getConfigDir(): string {
-  if (process.platform === 'win32' && process.env.APPDATA) {
-    return join(process.env.APPDATA, 'commitdev')
+  if (platform === 'win32' && env.APPDATA) {
+    return join(env.APPDATA, 'commitdev')
   }
   return join(homedir(), '.config', 'commitdev')
 }
@@ -54,10 +55,10 @@ export function loadConfig(): CliConfig {
   }
 
   return {
-    serverUrl: process.env.CDV_SERVER_URL ?? fileCfg.serverUrl ?? DEFAULT_SERVER_URL,
-    supabaseUrl: process.env.CDV_SUPABASE_URL ?? fileCfg.supabaseUrl ?? DEFAULT_SUPABASE_URL,
+    serverUrl: env.SERVER_PUBLIC_URL ?? fileCfg.serverUrl ?? SERVER_URL,
+    supabaseUrl: env.SUPABASE_URL ?? fileCfg.supabaseUrl ?? SUPABASE_URL,
     supabaseAnonKey:
-      process.env.CDV_SUPABASE_ANON_KEY ?? fileCfg.supabaseAnonKey ?? DEFAULT_SUPABASE_ANON_KEY,
+      env.SUPABASE_ANON_KEY ?? fileCfg.supabaseAnonKey ?? SUPABASE_ANON_KEY,
     defaultRepoId: fileCfg.defaultRepoId,
   }
 }
@@ -83,7 +84,7 @@ export function saveSession(session: CliSession): void {
   const dir = ensureConfigDir()
   const path = join(dir, 'session.json')
   writeFileSync(path, JSON.stringify(session, null, 2), { encoding: 'utf8', mode: 0o600 })
-  if (process.platform !== 'win32') {
+  if (platform !== 'win32') {
     chmodSync(path, 0o600)
   }
 }

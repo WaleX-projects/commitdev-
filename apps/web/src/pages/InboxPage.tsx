@@ -90,7 +90,7 @@ export function InboxPage() {
         .from('drafts')
         .select('*')
         .eq('user_id', user.id)
-        .eq('status', 'draft')
+        .in('status', ['draft', 'failed'])
         .order('created_at', { ascending: true }),
     ])
 
@@ -435,6 +435,7 @@ export function InboxPage() {
           const notes = events.filter((e) => e.run_id === draft.run_id && e.kind === 'note')
           const draftMedia = media.filter((m) => m.draft_id === draft.id)
           const isBusy = busyId === draft.id
+          const isFailed = draft.status === 'failed'
 
           return (
             <article
@@ -455,6 +456,13 @@ export function InboxPage() {
                   {new Date(draft.created_at).toLocaleString()}
                 </span>
               </div>
+
+              {isFailed && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{draft.error ?? 'Publishing failed without an error message.'}</span>
+                </div>
+              )}
 
               {notes.map((n) => (
                 <div
@@ -478,6 +486,7 @@ export function InboxPage() {
                   }
                   placeholder="Article title"
                   className="w-full rounded-lg border border-zinc-800 bg-[#18181b] px-3 py-2 text-sm font-medium text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                  readOnly={isFailed}
                 />
               )}
 
@@ -491,6 +500,7 @@ export function InboxPage() {
                   }))
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-[#18181b] p-3 text-sm leading-relaxed text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                readOnly={isFailed}
               />
 
               {draftMedia.length > 0 && (
@@ -515,10 +525,10 @@ export function InboxPage() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
                   >
                     <Send className="h-3.5 w-3.5" />
-                    Approve & Publish
+                    {isFailed ? 'Retry Publish' : 'Approve & Publish'}
                   </button>
 
-                  {isDirty && (
+                  {!isFailed && isDirty && (
                     <button
                       type="button"
                       disabled={isBusy}
@@ -530,69 +540,73 @@ export function InboxPage() {
                     </button>
                   )}
 
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">
-                    <ImagePlus className="h-3.5 w-3.5" />
-                    Attach Media
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) void handleUploadMedia(draft.id, file)
-                      }}
-                    />
-                  </label>
+                  {!isFailed && (
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      Attach Media
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) void handleUploadMedia(draft.id, file)
+                        }}
+                      />
+                    </label>
+                  )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="datetime-local"
-                    value={scheduleInputs[draft.id] ?? ''}
-                    onChange={(e) =>
-                      setScheduleInputs((p) => ({ ...p, [draft.id]: e.target.value }))
-                    }
-                    className="rounded-lg border border-zinc-800 bg-[#18181b] px-2 py-1 text-xs text-zinc-300"
-                  />
-                  {scheduleInputs[draft.id] && (
+                {!isFailed && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="datetime-local"
+                      value={scheduleInputs[draft.id] ?? ''}
+                      onChange={(e) =>
+                        setScheduleInputs((p) => ({ ...p, [draft.id]: e.target.value }))
+                      }
+                      className="rounded-lg border border-zinc-800 bg-[#18181b] px-2 py-1 text-xs text-zinc-300"
+                    />
+                    {scheduleInputs[draft.id] && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleApprove(draft, scheduleInputs[draft.id])}
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
+                      >
+                        <Calendar className="h-3.5 w-3.5" />
+                        Schedule
+                      </button>
+                    )}
+
+                    <input
+                      type="text"
+                      value={redoNotes[draft.id] ?? ''}
+                      onChange={(e) => setRedoNotes((p) => ({ ...p, [draft.id]: e.target.value }))}
+                      placeholder="Redo note..."
+                      className="w-32 rounded-lg border border-zinc-800 bg-[#18181b] px-2.5 py-1 text-xs text-zinc-200 placeholder-zinc-500"
+                    />
                     <button
                       type="button"
                       disabled={isBusy}
-                      onClick={() => void handleApprove(draft, scheduleInputs[draft.id])}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
+                      onClick={() => void handleRegenerate(draft.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
                     >
-                      <Calendar className="h-3.5 w-3.5" />
-                      Schedule
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Redo
                     </button>
-                  )}
 
-                  <input
-                    type="text"
-                    value={redoNotes[draft.id] ?? ''}
-                    onChange={(e) => setRedoNotes((p) => ({ ...p, [draft.id]: e.target.value }))}
-                    placeholder="Redo note..."
-                    className="w-32 rounded-lg border border-zinc-800 bg-[#18181b] px-2.5 py-1 text-xs text-zinc-200 placeholder-zinc-500"
-                  />
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleRegenerate(draft.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    Redo
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleReject(draft.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-400 hover:border-red-500/40 hover:text-red-300"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Skip
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleReject(draft.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-400 hover:border-red-500/40 hover:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Skip
+                    </button>
+                  </div>
+                )}
               </div>
             </article>
           )

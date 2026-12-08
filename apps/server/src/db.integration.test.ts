@@ -6,7 +6,7 @@ import { loadEnv } from './env.ts'
 import { publishApprovedDraft } from './publishers/index.ts'
 import { AgentWorker } from './worker.ts'
 
-const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'
+const SUPABASE_URL = process.env.SUPABASE_URL ?? 'https://srbmrjvxgjjzwzpqylen.supabase.co'
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY ?? ''
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
 

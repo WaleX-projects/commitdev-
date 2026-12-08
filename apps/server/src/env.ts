@@ -12,7 +12,7 @@ const EnvSchema = z.object({
   ANTHROPIC_API_KEY: z.string().default(''),
   AGENT_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
   SERVER_PUBLIC_URL: z.string().url().default('http://127.0.0.1:8787'),
-  WEB_PUBLIC_URL: z.string().url().default('http://127.0.0.1:5173'),
+  WEB_PUBLIC_URL: z.string().url().default('http://localhost:5173'),
   CREDENTIALS_ENCRYPTION_KEY: z.string().min(1),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().max(20).default(2),
   PUBLISH_DRY_RUN: z.enum(['0', '1']).default('0'),

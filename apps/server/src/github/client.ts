@@ -304,6 +304,15 @@ export class GitHubClient {
     ]
   }
 
+  async getCommitSha(installationId: number, fullName: string, ref: string): Promise<string> {
+    const token = await this.getInstallationToken(installationId)
+    const { data } = await this.request<{ sha: string }>(
+      `${GITHUB_API}/repos/${fullName}/commits/${encodeURIComponent(ref)}`,
+      token,
+    )
+    return data.sha
+  }
+
   async getFile(
     installationId: number,
     fullName: string,

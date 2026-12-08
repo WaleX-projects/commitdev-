@@ -10,7 +10,7 @@ beforeAll(() => {
   loadEnv({
     NODE_ENV: 'test',
     PORT: '8787',
-    SUPABASE_URL: 'http://127.0.0.1:54321',
+    SUPABASE_URL: 'https://srbmrjvxgjjzwzpqylen.supabase.co',
     SUPABASE_ANON_KEY: 'test-anon-key',
     SUPABASE_SERVICE_ROLE_KEY: 'test-service-key',
     GITHUB_WEBHOOK_SECRET: WEBHOOK_SECRET,
@@ -125,7 +125,10 @@ function createMockDb(initial: Partial<TableStore> = {}) {
     storage: {
       from: () => ({
         createSignedUploadUrl: async (path: string) => ({
-          data: { signedUrl: `http://127.0.0.1:54321/upload/${path}`, token: 'tok' },
+          data: {
+            signedUrl: `https://srbmrjvxgjjzwzpqylen.supabase.co/upload/${path}`,
+            token: 'tok',
+          },
           error: null,
         }),
       }),
@@ -152,6 +155,45 @@ describe('Server HTTP API', () => {
     expect(spec.openapi).toBe('3.1.0')
     expect(spec.paths['/auth/device/start']).toBeDefined()
     expect(spec.paths['/webhooks/github']).toBeDefined()
+  })
+
+  it('resolves a branch ref to a commit SHA when triggering a run without sha_to', async () => {
+    const repoId = '00000000-0000-4000-8000-000000000001'
+    const resolvedSha = 'a'.repeat(40)
+    const db = createMockDb({
+      repos: [
+        {
+          id: repoId,
+          user_id: 'user-1',
+          full_name: 'owner/repo',
+          default_branch: 'main',
+          installation_id: 123,
+        },
+      ],
+    })
+    const app = createApp({
+      db: db as never,
+      github: {
+        getCommitSha: async (_installationId: number, _fullName: string, ref: string) => {
+          expect(ref).toBe('main')
+          return resolvedSha
+        },
+        getCommitsInRange: async () => [],
+      } as never,
+      verifyToken: async () => ({ id: 'user-1' }),
+    })
+
+    const res = await app.request('/runs/trigger', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer test-token',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ repo_id: repoId, branch: 'main' }),
+    })
+
+    expect(res.status).toBe(201)
+    expect(db.store.agent_runs?.[0]?.sha_to).toBe(resolvedSha)
   })
 
   it('validates GitHub webhook signatures and routes push events by mode/tag/paused', async () => {
