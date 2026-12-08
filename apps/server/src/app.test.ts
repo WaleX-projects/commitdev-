@@ -10,7 +10,7 @@ beforeAll(() => {
   loadEnv({
     NODE_ENV: 'test',
     PORT: '8787',
-    SUPABASE_URL: 'https://srbmrjvxgjjzwzpqylen.supabase.co',
+    SUPABASE_URL: 'http://127.0.0.1:54321',
     SUPABASE_ANON_KEY: 'test-anon-key',
     SUPABASE_SERVICE_ROLE_KEY: 'test-service-key',
     GITHUB_WEBHOOK_SECRET: WEBHOOK_SECRET,

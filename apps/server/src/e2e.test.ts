@@ -8,7 +8,7 @@ import { executeAgentRun } from './agent/runner.ts'
 import { createApp } from './app.ts'
 import { loadEnv } from './env.ts'
 
-const SUPABASE_URL = process.env.SUPABASE_URL ?? 'https://srbmrjvxgjjzwzpqylen.supabase.co'
+const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY ?? ''
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? ''
 const shouldRun = Boolean(SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY)

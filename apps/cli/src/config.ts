@@ -25,8 +25,6 @@ export interface CliSession {
 }
 
 const SERVER_URL = env.SERVER_PUBLIC_URL ?? 'http://127.0.0.1:8787'
-const SUPABASE_URL = env.SUPABASE_URL ?? 'https://srbmrjvxgjjzwzpqylen.supabase.co'
-const SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY ?? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyYm1yanZ4Z2pqend6cHF5bGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NzIxNTMsImV4cCI6MjEwMzE0ODE1M30.uWWfZW5IVXBslMTqiTbI-Jy7yJIZM9P4lERnhim3TRY'
 
 export function getConfigDir(): string {
   if (platform === 'win32' && env.APPDATA) {
@@ -54,11 +52,16 @@ export function loadConfig(): CliConfig {
     }
   }
 
+  const supabaseUrl = env.SUPABASE_URL
+  const supabaseAnonKey = env.SUPABASE_ANON_KEY
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('Set SUPABASE_URL and SUPABASE_ANON_KEY in the repository-root .env file.')
+  }
+
   return {
     serverUrl: env.SERVER_PUBLIC_URL ?? fileCfg.serverUrl ?? SERVER_URL,
-    supabaseUrl: env.SUPABASE_URL ?? fileCfg.supabaseUrl ?? SUPABASE_URL,
-    supabaseAnonKey:
-      env.SUPABASE_ANON_KEY ?? fileCfg.supabaseAnonKey ?? SUPABASE_ANON_KEY,
+    supabaseUrl,
+    supabaseAnonKey,
     defaultRepoId: fileCfg.defaultRepoId,
   }
 }
@@ -67,7 +70,11 @@ export function saveConfig(cfg: Partial<CliConfig>): void {
   const dir = ensureConfigDir()
   const current = loadConfig()
   const next = { ...current, ...cfg }
-  writeFileSync(join(dir, 'config.json'), JSON.stringify(next, null, 2), 'utf8')
+  writeFileSync(
+    join(dir, 'config.json'),
+    JSON.stringify({ serverUrl: next.serverUrl, defaultRepoId: next.defaultRepoId }, null, 2),
+    'utf8',
+  )
 }
 
 export function loadSession(): CliSession | null {

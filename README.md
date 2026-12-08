@@ -22,7 +22,7 @@ Turn Git coding activity into engaging developer social posts for LinkedIn, X, D
    bunx supabase start
    ```
 3. **Configure environment**:
-   Copy `.env.example` to `.env` and populate `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CREDENTIALS_ENCRYPTION_KEY` (`openssl rand -base64 32`), and `PUBLISH_DRY_RUN=1` for local development.
+   Copy the repository-root `.env.example` to `.env` and fill in the required values. The server, CLI, and web app read this shared file. `SUPABASE_SERVICE_ROLE_KEY` is server-only; the web app receives only the URL and anon key. Generate `CREDENTIALS_ENCRYPTION_KEY` with `openssl rand -base64 32`, and set `PUBLISH_DRY_RUN=1` for local development.
 4. **Run the server**:
 
    ```sh
