@@ -1,4 +1,36 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import dotenv from 'dotenv'
 import { z } from 'zod'
+
+function findRootEnvFile(startDir: string): string | undefined {
+  let current = path.resolve(startDir)
+
+  while (true) {
+    const candidate = path.join(current, '.env')
+    if (fs.existsSync(candidate)) {
+      return candidate
+    }
+
+    const parent = path.dirname(current)
+    if (parent === current) {
+      return undefined
+    }
+    current = parent
+  }
+}
+
+function hydrateProcessEnvFromRoot(): void {
+  const startDir =
+    typeof import.meta.dirname === 'string' ? import.meta.dirname : process.cwd()
+  const rootEnvPath = findRootEnvFile(startDir)
+
+  if (rootEnvPath) {
+    dotenv.config({ path: rootEnvPath, override: false })
+  }
+}
+
+hydrateProcessEnvFromRoot()
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),

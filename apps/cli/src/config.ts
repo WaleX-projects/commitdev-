@@ -1,4 +1,11 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { env, platform } from 'node:process'
@@ -24,7 +31,11 @@ export interface CliSession {
   user_id?: string
 }
 
-const SERVER_URL = env.SERVER_PUBLIC_URL ?? 'http://127.0.0.1:8787'
+const DEFAULT_PUBLIC_CONFIG = {
+  serverUrl: 'http://127.0.0.1:8787',
+  supabaseUrl: 'https://your-project-ref.supabase.co',
+  supabaseAnonKey: 'your-public-supabase-anon-key',
+} as const
 
 export function getConfigDir(): string {
   if (platform === 'win32' && env.APPDATA) {
@@ -41,25 +52,40 @@ function ensureConfigDir(): string {
   return dir
 }
 
-export function loadConfig(): CliConfig {
-  const path = join(getConfigDir(), 'config.json')
-  let fileCfg: Partial<CliConfig> = {}
-  if (existsSync(path)) {
-    try {
-      fileCfg = JSON.parse(readFileSync(path, 'utf8')) as Partial<CliConfig>
-    } catch {
-      fileCfg = {}
-    }
+function readFileConfig(): Partial<CliConfig> {
+  const configPath = join(getConfigDir(), 'config.json')
+  if (!existsSync(configPath)) return {}
+  try {
+    return JSON.parse(readFileSync(configPath, 'utf8')) as Partial<CliConfig>
+  } catch {
+    return {}
   }
+}
 
-  const supabaseUrl = env.SUPABASE_URL
-  const supabaseAnonKey = env.SUPABASE_ANON_KEY
+export function loadConfig(): CliConfig {
+  const fileCfg = readFileConfig()
+
+  const serverUrl =
+    env.SERVER_PUBLIC_URL?.trim() ||
+    fileCfg.serverUrl?.trim() ||
+    DEFAULT_PUBLIC_CONFIG.serverUrl
+
+  const supabaseUrl =
+    env.SUPABASE_URL?.trim() ||
+    fileCfg.supabaseUrl?.trim() ||
+    DEFAULT_PUBLIC_CONFIG.supabaseUrl
+
+  const supabaseAnonKey =
+    env.SUPABASE_ANON_KEY?.trim() ||
+    fileCfg.supabaseAnonKey?.trim() ||
+    DEFAULT_PUBLIC_CONFIG.supabaseAnonKey
+
   if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Set SUPABASE_URL and SUPABASE_ANON_KEY in the repository-root .env file.')
+    throw new Error('Missing Supabase client configuration.')
   }
 
   return {
-    serverUrl: env.SERVER_PUBLIC_URL ?? fileCfg.serverUrl ?? SERVER_URL,
+    serverUrl,
     supabaseUrl,
     supabaseAnonKey,
     defaultRepoId: fileCfg.defaultRepoId,
@@ -72,16 +98,25 @@ export function saveConfig(cfg: Partial<CliConfig>): void {
   const next = { ...current, ...cfg }
   writeFileSync(
     join(dir, 'config.json'),
-    JSON.stringify({ serverUrl: next.serverUrl, defaultRepoId: next.defaultRepoId }, null, 2),
+    JSON.stringify(
+      {
+        serverUrl: next.serverUrl,
+        supabaseUrl: next.supabaseUrl,
+        supabaseAnonKey: next.supabaseAnonKey,
+        defaultRepoId: next.defaultRepoId,
+      },
+      null,
+      2,
+    ),
     'utf8',
   )
 }
 
 export function loadSession(): CliSession | null {
-  const path = join(getConfigDir(), 'session.json')
-  if (!existsSync(path)) return null
+  const sessionPath = join(getConfigDir(), 'session.json')
+  if (!existsSync(sessionPath)) return null
   try {
-    return JSON.parse(readFileSync(path, 'utf8')) as CliSession
+    return JSON.parse(readFileSync(sessionPath, 'utf8')) as CliSession
   } catch {
     return null
   }
@@ -89,18 +124,17 @@ export function loadSession(): CliSession | null {
 
 export function saveSession(session: CliSession): void {
   const dir = ensureConfigDir()
-  const path = join(dir, 'session.json')
-  writeFileSync(path, JSON.stringify(session, null, 2), { encoding: 'utf8', mode: 0o600 })
+  const sessionPath = join(dir, 'session.json')
+  writeFileSync(sessionPath, JSON.stringify(session, null, 2), { encoding: 'utf8', mode: 0o600 })
   if (platform !== 'win32') {
-    chmodSync(path, 0o600)
+    chmodSync(sessionPath, 0o600)
   }
 }
 
 export function clearSession(): void {
-  const path = join(getConfigDir(), 'session.json')
-  if (existsSync(path)) {
-    writeFileSync(path, '', { encoding: 'utf8', mode: 0o600 })
-    const { unlinkSync } = require('node:fs') as typeof import('node:fs')
-    unlinkSync(path)
+  const sessionPath = join(getConfigDir(), 'session.json')
+  if (existsSync(sessionPath)) {
+    writeFileSync(sessionPath, '', { encoding: 'utf8', mode: 0o600 })
+    unlinkSync(sessionPath)
   }
 }
