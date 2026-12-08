@@ -1,0 +1,53 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/Layout.tsx'
+import { AuthProvider, useAuth } from './lib/auth.tsx'
+import { DevicePage } from './pages/DevicePage.tsx'
+import { DownloadPage } from './pages/DownloadPage.tsx'
+import { InboxPage } from './pages/InboxPage.tsx'
+import { IntegrationsPage } from './pages/IntegrationsPage.tsx'
+import { LoginPage } from './pages/LoginPage.tsx'
+import { PostsPage } from './pages/PostsPage.tsx'
+import { ReposPage } from './pages/ReposPage.tsx'
+import { SettingsPage } from './pages/SettingsPage.tsx'
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { session, loading } = useAuth()
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#09090b] text-sm text-zinc-400">
+        Loading...
+      </div>
+    )
+  }
+  if (!session) {
+    return <Navigate to="/login" replace />
+  }
+  return <>{children}</>
+}
+
+export function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/device" element={<DevicePage />} />
+          <Route
+            element={
+              <RequireAuth>
+                <Layout />
+              </RequireAuth>
+            }
+          >
+            <Route path="/" element={<InboxPage />} />
+            <Route path="/posts" element={<PostsPage />} />
+            <Route path="/repos" element={<ReposPage />} />
+            <Route path="/integrations" element={<IntegrationsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/download" element={<DownloadPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}

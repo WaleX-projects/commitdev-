@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #10b981;
+  --color-accent: #34d399;
+  --color-mint: #6ee7b7;
+  --color-surface: #09090b;
+  --color-panel: #111114;
+  --color-elevated: #18181b;
+}
+
+body {
+  background-color: #09090b;
+  color: #fafafa;
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
