@@ -1,29 +1,40 @@
-$ErrorActionPreference = "Stop"
+#!/usr/bin/env sh
+set -eu
 
-$BaseUrl = if ($env:COMMITDEV_DOWNLOAD_URL) { $env:COMMITDEV_DOWNLOAD_URL } else { "https://github.com/WaleX-projects/commitdev-/releases/latest/download" }
-$InstallDir = if ($env:COMMITDEV_INSTALL_DIR) { $env:COMMITDEV_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "commitdev\bin" }
+BASE_URL="${COMMITDEV_DOWNLOAD_URL:-https://github.com/WaleX-projects/commitdev-/releases/latest/download}"
+INSTALL_DIR="${COMMITDEV_INSTALL_DIR:-$HOME/.local/bin}"
 
-New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-$TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("cdv-" + [System.Guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
+OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+ARCH="$(uname -m)"
 
-try {
-  $ZipPath = Join-Path $TmpDir "cdv-windows-x64.zip"
-  Invoke-WebRequest -Uri "$BaseUrl/cdv-windows-x64.zip" -OutFile $ZipPath
-  Expand-Archive -Path $ZipPath -DestinationPath $TmpDir -Force
+case "$OS" in
+  linux) OS="linux" ;;
+  darwin) OS="darwin" ;;
+  *) echo "Unsupported OS: $OS" >&2; exit 1 ;;
+esac
 
-  $OutExe = Join-Path $InstallDir "cdv.exe"
-  $AliasExe = Join-Path $InstallDir "commitdev.exe"
-  Move-Item -Force (Join-Path $TmpDir "cdv-windows-x64.exe") $OutExe
-  Copy-Item -Force $OutExe $AliasExe
-} finally {
-  Remove-Item -Recurse -Force $TmpDir -ErrorAction SilentlyContinue
-}
+case "$ARCH" in
+  x86_64|amd64) ARCH="x64" ;;
+  arm64|aarch64) ARCH="arm64" ;;
+  *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;
+esac
 
-$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($UserPath -notlike "*$InstallDir*") {
-  [Environment]::SetEnvironmentVariable("Path", "$UserPath;$InstallDir", "User")
-  Write-Host "Added $InstallDir to your User PATH. Restart your terminal to use cdv."
-}
+BIN_NAME="cdv-${OS}-${ARCH}"
+ARCHIVE_NAME="${BIN_NAME}.tar.gz"
+mkdir -p "$INSTALL_DIR"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
 
-Write-Host "Installed cdv.exe (and commitdev.exe) to $InstallDir"
+curl -fL --progress-bar --connect-timeout 15 --retry 3 --retry-all-errors \
+  "${BASE_URL}/${ARCHIVE_NAME}" -o "${TMP_DIR}/${ARCHIVE_NAME}"
+
+tar -xzf "${TMP_DIR}/${ARCHIVE_NAME}" -C "$TMP_DIR"
+chmod +x "${TMP_DIR}/${BIN_NAME}"
+mv "${TMP_DIR}/${BIN_NAME}" "${INSTALL_DIR}/cdv"
+ln -sf "${INSTALL_DIR}/cdv" "${INSTALL_DIR}/commitdev"
+
+echo "Installed cdv (and commitdev alias) to ${INSTALL_DIR}/cdv"
+case ":$PATH:" in
+  *":${INSTALL_DIR}:"*) ;;
+  *) echo "Add ${INSTALL_DIR} to your PATH to run cdv." ;;
+esac
