@@ -3,10 +3,10 @@ import { CheckCircle2, ExternalLink, KeyRound, Unplug } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PlatformBadge } from '../components/PlatformBadge.tsx'
+import { PageHeader, SkeletonRows } from '../components/Shared.tsx'
 import { ApiClientError, api } from '../lib/api.ts'
 import { useAuth } from '../lib/auth.tsx'
 import { supabase } from '../lib/supabase.ts'
-import { PageHeader, SkeletonRows } from '../components/Shared.tsx'
 
 interface IntegrationRow {
   id: string
@@ -80,7 +80,10 @@ export function IntegrationsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Integrations" subtitle="Connect publishing targets. Credentials are encrypted with AES-256-GCM on the server." />
+      <PageHeader
+        title="Integrations"
+        subtitle="Connect publishing targets. Credentials are encrypted with AES-256-GCM on the server."
+      />
 
       {connectedParam && (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-300">
@@ -134,15 +137,42 @@ export function IntegrationsPage() {
                 )}
               </div>
               {disconnect && (
-                <div className="fixed inset-0 z-50 flex items-end bg-black/70 md:items-center md:justify-center md:p-4" role="dialog" aria-modal="true" aria-label="Disconnect integration">
-                  <button type="button" className="absolute inset-0" aria-label="Close" onClick={()=>setDisconnect(null)} />
+                <div
+                  className="fixed inset-0 z-50 flex items-end bg-black/70 md:items-center md:justify-center md:p-4"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Disconnect integration"
+                >
+                  <button
+                    type="button"
+                    className="absolute inset-0"
+                    aria-label="Close"
+                    onClick={() => setDisconnect(null)}
+                  />
                   <div className="bottom-sheet md:relative md:w-full md:max-w-md md:rounded-xl md:border md:p-5">
                     <div className="drag-handle md:hidden" />
                     <h2 className="text-base font-semibold">Disconnect {disconnect}?</h2>
-                    <p className="mt-2 text-sm text-[var(--muted-foreground)]">Future drafts will not publish to this platform.</p>
+                    <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+                      Future drafts will not publish to this platform.
+                    </p>
                     <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                      <button type="button" onClick={()=>setDisconnect(null)} className="h-12 rounded-lg border border-[var(--border)] px-4">Cancel</button>
-                      <button type="button" onClick={()=>{void handleDisconnect(disconnect); setDisconnect(null)}} className="h-12 rounded-lg bg-[var(--destructive)] px-4 font-semibold text-[var(--background)]">Disconnect</button>
+                      <button
+                        type="button"
+                        onClick={() => setDisconnect(null)}
+                        className="h-12 rounded-lg border border-[var(--border)] px-4"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleDisconnect(disconnect)
+                          setDisconnect(null)
+                        }}
+                        className="h-12 rounded-lg bg-[var(--destructive)] px-4 font-semibold text-[var(--background)]"
+                      >
+                        Disconnect
+                      </button>
                     </div>
                   </div>
                 </div>

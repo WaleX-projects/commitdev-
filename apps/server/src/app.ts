@@ -332,7 +332,7 @@ export function createApp(deps: AppDependencies = {}) {
     return c.json({ repo })
   })
 
-app.post('/runs/trigger', requireAuth, async (c) => {
+  app.post('/runs/trigger', requireAuth, async (c) => {
     const body = await c.req.json().catch(() => null)
     const parsed = TriggerRunRequestSchema.safeParse(body)
     if (!parsed.success) {
@@ -448,8 +448,6 @@ app.post('/runs/trigger', requireAuth, async (c) => {
     return c.json({ run }, 201)
   })
 
-
-  
   app.post('/drafts/:id/approve', requireAuth, async (c) => {
     const draftId = c.req.param('id')
     if (!draftId) return c.json(errorJson('INVALID_INPUT', 'Missing draft id'), 400)

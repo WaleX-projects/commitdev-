@@ -1,9 +1,9 @@
 import { PLATFORMS, type Platform } from '@commitdev/shared'
 import { Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { PageHeader } from '../components/Shared.tsx'
 import { useAuth } from '../lib/auth.tsx'
 import { supabase } from '../lib/supabase.ts'
-import { PageHeader } from '../components/Shared.tsx'
 
 export function SettingsPage() {
   const { user, profile, refreshProfile } = useAuth()
@@ -58,7 +58,10 @@ export function SettingsPage() {
 
   return (
     <form onSubmit={(e) => void handleSave(e)} className="space-y-6">
-      <PageHeader title="Settings" subtitle="Defaults, auto-publish rules, and your learned writing style profile." />
+      <PageHeader
+        title="Settings"
+        subtitle="Defaults, auto-publish rules, and your learned writing style profile."
+      />
 
       <section className="space-y-4 rounded-xl border border-zinc-800 bg-[#111114] p-5">
         <div>

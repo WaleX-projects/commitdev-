@@ -1,9 +1,9 @@
 import { GitBranch, Lock, Pause, Play, Plus, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { EmptyState, PageHeader, SkeletonRows } from '../components/Shared.tsx'
 import { ApiClientError, api, type GitHubRepoItem } from '../lib/api.ts'
 import { useAuth } from '../lib/auth.tsx'
 import { supabase } from '../lib/supabase.ts'
-import { EmptyState, PageHeader, SkeletonRows } from '../components/Shared.tsx'
 
 interface RepoRow {
   id: string
@@ -96,17 +96,23 @@ export function ReposPage() {
 
   return (
     <div className="page-shell-wide space-y-6">
-      <PageHeader title="Repositories" subtitle="Manage trigger modes or trigger a manual draft." actions={
-        <button
-          type="button"
-          onClick={() => void handleDiscoverRepos()}
-          disabled={loadingAvailable}
-          className="flex h-11 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
-        >
-          <Plus className="h-4 w-4" />
-          <span className="hidden sm:inline">{loadingAvailable ? 'Loading...' : 'Link GitHub Repo'}</span>
-        </button>
-      } />
+      <PageHeader
+        title="Repositories"
+        subtitle="Manage trigger modes or trigger a manual draft."
+        actions={
+          <button
+            type="button"
+            onClick={() => void handleDiscoverRepos()}
+            disabled={loadingAvailable}
+            className="flex h-11 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
+          >
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">
+              {loadingAvailable ? 'Loading...' : 'Link GitHub Repo'}
+            </span>
+          </button>
+        }
+      />
 
       {err && (
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
@@ -142,8 +148,23 @@ export function ReposPage() {
         </div>
       )}
 
-      {loading ? <SkeletonRows /> : repos.length === 0 ? (
-        <EmptyState icon={<GitBranch className="h-5 w-5" />} title="No repositories linked" description="Link a GitHub repository to start generating drafts." action={<button type="button" onClick={()=>void handleDiscoverRepos()} className="h-11 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">Link GitHub Repo</button>} />
+      {loading ? (
+        <SkeletonRows />
+      ) : repos.length === 0 ? (
+        <EmptyState
+          icon={<GitBranch className="h-5 w-5" />}
+          title="No repositories linked"
+          description="Link a GitHub repository to start generating drafts."
+          action={
+            <button
+              type="button"
+              onClick={() => void handleDiscoverRepos()}
+              className="h-11 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
+            >
+              Link GitHub Repo
+            </button>
+          }
+        />
       ) : null}
 
       <div className="space-y-3">
@@ -164,16 +185,50 @@ export function ReposPage() {
                 default: <code className="text-zinc-300">{repo.default_branch}</code>
               </div>
               {draftRepo && (
-                <div className="fixed inset-0 z-50 flex items-end bg-black/70 md:items-center md:justify-center md:p-4" role="dialog" aria-modal="true" aria-label="Draft a post now">
-                  <button type="button" className="absolute inset-0" aria-label="Close" onClick={()=>setDraftRepo(null)} />
+                <div
+                  className="fixed inset-0 z-50 flex items-end bg-black/70 md:items-center md:justify-center md:p-4"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Draft a post now"
+                >
+                  <button
+                    type="button"
+                    className="absolute inset-0"
+                    aria-label="Close"
+                    onClick={() => setDraftRepo(null)}
+                  />
                   <div className="bottom-sheet md:relative md:bottom-auto md:w-full md:max-w-md md:rounded-xl md:border md:p-5">
                     <div className="drag-handle md:hidden" />
                     <h2 className="text-base font-semibold">Draft a post now</h2>
-                    <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">{draftRepo.full_name}</p>
-                    <label className="mt-4 block text-sm">Commit SHA <span className="text-[var(--muted-foreground)]">(optional)</span><input value={draftSha} onChange={e=>setDraftSha(e.target.value)} className="mt-2 h-12 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 font-mono text-sm" /></label>
+                    <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">
+                      {draftRepo.full_name}
+                    </p>
+                    <label className="mt-4 block text-sm">
+                      Commit SHA <span className="text-[var(--muted-foreground)]">(optional)</span>
+                      <input
+                        value={draftSha}
+                        onChange={(e) => setDraftSha(e.target.value)}
+                        className="mt-2 h-12 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 font-mono text-sm"
+                      />
+                    </label>
                     <div className="mt-5 grid gap-2 sm:flex sm:justify-end">
-                      <button type="button" onClick={()=>setDraftRepo(null)} className="h-12 rounded-lg border border-[var(--border)] px-4 text-sm">Cancel</button>
-                      <button type="button" onClick={()=>{void handleTriggerRun(draftRepo); setDraftRepo(null)}} className="h-12 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">Draft a post now</button>
+                      <button
+                        type="button"
+                        onClick={() => setDraftRepo(null)}
+                        className="h-12 rounded-lg border border-[var(--border)] px-4 text-sm"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleTriggerRun(draftRepo)
+                          setDraftRepo(null)
+                        }}
+                        className="h-12 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
+                      >
+                        Draft a post now
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -204,7 +259,10 @@ export function ReposPage() {
 
               <button
                 type="button"
-                onClick={() => { setDraftRepo(repo); setDraftSha('') }}
+                onClick={() => {
+                  setDraftRepo(repo)
+                  setDraftSha('')
+                }}
                 className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25"
               >
                 <Sparkles className="h-3.5 w-3.5" />

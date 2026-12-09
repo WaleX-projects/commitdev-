@@ -1,5 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout.tsx'
 import { AuthProvider, useAuth } from './lib/auth.tsx'
 import { DevicePage } from './pages/DevicePage.tsx'
@@ -55,12 +55,7 @@ export function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/device" element={<DevicePage />} />
-          <Route
-            path="/"
-            element={
-              <AuthAwareHome />
-            }
-          />
+          <Route path="/" element={<AuthAwareHome />} />
           <Route
             element={
               <RequireAuth>

@@ -15,10 +15,16 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { PlatformBadge } from '../components/PlatformBadge.tsx'
+import {
+  CharacterCounter,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SkeletonRows,
+} from '../components/Shared.tsx'
 import { ApiClientError, api, type DraftRecord } from '../lib/api.ts'
 import { useAuth } from '../lib/auth.tsx'
 import { supabase } from '../lib/supabase.ts'
-import { CharacterCounter, EmptyState, ErrorState, PageHeader, SkeletonRows } from '../components/Shared.tsx'
 
 interface RunRow {
   id: string
@@ -291,8 +297,13 @@ export function InboxPage() {
         title="Inbox"
         subtitle="Review agent runs, answer questions, and approve drafts."
         actions={
-          <button type="button" onClick={() => setComposeOpen(true)} className="flex h-11 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">
-            <PenLine className="h-4 w-4" /><span className="hidden sm:inline">Compose</span>
+          <button
+            type="button"
+            onClick={() => setComposeOpen(true)}
+            className="flex h-11 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
+          >
+            <PenLine className="h-4 w-4" />
+            <span className="hidden sm:inline">Compose</span>
           </button>
         }
       />
@@ -413,12 +424,22 @@ export function InboxPage() {
           Drafts ({drafts.length})
         </h2>
 
-        {loading ? <SkeletonRows /> : !drafts.length && !runs.length && !questions.length ? (
+        {loading ? (
+          <SkeletonRows />
+        ) : !drafts.length && !runs.length && !questions.length ? (
           <EmptyState
             icon={<Check className="h-5 w-5" />}
             title="All caught up"
             description="Tag a commit with [post] to start a draft."
-            action={<button type="button" onClick={() => setComposeOpen(true)} className="h-11 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">Compose</button>}
+            action={
+              <button
+                type="button"
+                onClick={() => setComposeOpen(true)}
+                className="h-11 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
+              >
+                Compose
+              </button>
+            }
           />
         ) : null}
 
@@ -442,7 +463,12 @@ export function InboxPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <PlatformBadge platform={draft.platform} />
-                  <a href={`/drafts/${draft.id}`} className="font-mono text-xs text-[var(--mint)] hover:underline">{draft.id.slice(0, 8)}</a>
+                  <a
+                    href={`/drafts/${draft.id}`}
+                    className="font-mono text-xs text-[var(--mint)] hover:underline"
+                  >
+                    {draft.id.slice(0, 8)}
+                  </a>
                   {draft.is_suggestion && (
                     <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300">
                       Suggested

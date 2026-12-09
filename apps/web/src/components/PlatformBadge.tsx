@@ -12,7 +12,11 @@ export function PlatformBadge({ platform }: { platform: Platform }) {
   return (
     <span
       className="inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-medium"
-      style={{ color: cfg.color, borderColor: `color-mix(in srgb, ${cfg.color} 30%, transparent)`, background: `color-mix(in srgb, ${cfg.color} 10%, transparent)` }}
+      style={{
+        color: cfg.color,
+        borderColor: `color-mix(in srgb, ${cfg.color} 30%, transparent)`,
+        background: `color-mix(in srgb, ${cfg.color} 10%, transparent)`,
+      }}
     >
       {cfg.name}
     </span>

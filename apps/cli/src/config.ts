@@ -35,8 +35,9 @@ export interface CliSession {
 
 export const DEFAULT_PUBLIC_CONFIG = {
   serverUrl: 'https://server-silent-sun-1695.fly.dev',
-  supabaseUrl: 'https://your-project-ref.supabase.co',
-  supabaseAnonKey: 'your-public-supabase-anon-key',
+  supabaseUrl: 'https://srbmrjvxgjjzwzpqylen.supabase.co',
+  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyYm1yanZ4Z2pqend6cHF5bGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NzIxNTMsImV4cCI6MjEwMzE0ODE1M30.uWWfZW5IVXBslMTqiTbI-Jy7yJIZM9P4lERnhim3TRY'
+
 } as const
 
 export class ConfigFileError extends Error {

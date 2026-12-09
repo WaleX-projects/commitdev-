@@ -20,24 +20,24 @@ CommitDev turns the work in your Git commits into reviewable developer posts, so
 
 ## Color palette
 
-| Role | Token | Value | Use |
-|---|---|---:|---|
-| Main background | `--background` | `#09090B` | App canvas and video backplates |
-| Surface | `--surface` | `#0F0F12` | Navigation, terminal window, cards |
-| Panel | `--color-panel` | `#111114` | Secondary UI panels |
-| Raised surface | `--surface-raised` | `#16161A` | Drafts, inputs, selected panels |
-| Primary emerald | `--primary` | `#10B981` | Main CTA, active controls |
-| Accent emerald | `--accent` | `#34D399` | Wordmark accent, highlights, terminal output |
-| Mint | `--mint` | `#6EE7B7` | Soft highlight; use sparingly |
-| Main text | `--foreground` | `#FAFAFA` | Headlines and primary content |
-| Secondary text | `--muted-foreground` | `#A1A1AA` | Supporting copy |
-| Dim text | `--dim` | `#71717A` | Timestamps and quiet metadata |
-| Border | `--border` | `#27272A` | Card and input outlines |
-| Strong border | `--border-strong` | `#3F3F46` | Hover/focus-adjacent details |
-| Success | `--success` | `#4ADE80` | Completed/published states |
-| Warning | `--warning` | `#FBBF24` | Review-needed or sample labels |
-| Destructive | `--destructive` | `#F87171` | Errors only |
-| Info | `--info` | `#60A5FA` | LinkedIn/info accents |
+| Role            | Token                |     Value | Use                                          |
+| --------------- | -------------------- | --------: | -------------------------------------------- |
+| Main background | `--background`       | `#09090B` | App canvas and video backplates              |
+| Surface         | `--surface`          | `#0F0F12` | Navigation, terminal window, cards           |
+| Panel           | `--color-panel`      | `#111114` | Secondary UI panels                          |
+| Raised surface  | `--surface-raised`   | `#16161A` | Drafts, inputs, selected panels              |
+| Primary emerald | `--primary`          | `#10B981` | Main CTA, active controls                    |
+| Accent emerald  | `--accent`           | `#34D399` | Wordmark accent, highlights, terminal output |
+| Mint            | `--mint`             | `#6EE7B7` | Soft highlight; use sparingly                |
+| Main text       | `--foreground`       | `#FAFAFA` | Headlines and primary content                |
+| Secondary text  | `--muted-foreground` | `#A1A1AA` | Supporting copy                              |
+| Dim text        | `--dim`              | `#71717A` | Timestamps and quiet metadata                |
+| Border          | `--border`           | `#27272A` | Card and input outlines                      |
+| Strong border   | `--border-strong`    | `#3F3F46` | Hover/focus-adjacent details                 |
+| Success         | `--success`          | `#4ADE80` | Completed/published states                   |
+| Warning         | `--warning`          | `#FBBF24` | Review-needed or sample labels               |
+| Destructive     | `--destructive`      | `#F87171` | Errors only                                  |
+| Info            | `--info`             | `#60A5FA` | LinkedIn/info accents                        |
 
 **Color balance:** Keep most frames dark neutral. Emerald is the action signal, not a background wash. Use status colors only to communicate status. Keep body text high contrast and avoid long copy in dim gray.
 
@@ -96,15 +96,15 @@ CommitDev turns the work in your Git commits into reviewable developer posts, so
 
 Use this as a 30-second master. Frame the UI in the center so it can be cropped to 9:16, 1:1, and 16:9.
 
-| Time | Picture / UI | Voiceover or on-screen copy |
-|---|---|---|
-| 0–3s | Dark screen. A cursor blinks; a short commit appears. | **VO:** “You shipped the fix. Did anyone hear about it?” |
-| 3–7s | Show `git commit -m "Fix session expiry [post]"`, then `git push`. Highlight `[post]` in emerald. | **On-screen:** “Keep your workflow.” |
-| 7–12s | Terminal-style progress: “Reading 3 commits…” then one concise question. | **VO:** “Tag a commit. CommitDev finds the story—and asks when it needs context.” |
-| 12–19s | Cut to a polished draft card. Show a short, editable post and an understated platform badge. | **VO:** “It turns the work into a draft you can actually make your own.” |
-| 19–24s | Cursor edits one line, then selects **Approve & Publish**. | **On-screen:** “You review. You approve.” |
-| 24–27s | Brief status change to “Published,” then return to the product overview. | **VO:** “Nothing goes out until you say so.” |
-| 27–30s | CommitDev wordmark, emerald terminal cursor, CTA. | **VO / On-screen:** “Keep shipping. Tell the story. Get started with `cdv init`.” |
+| Time   | Picture / UI                                                                                      | Voiceover or on-screen copy                                                       |
+| ------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 0–3s   | Dark screen. A cursor blinks; a short commit appears.                                             | **VO:** “You shipped the fix. Did anyone hear about it?”                          |
+| 3–7s   | Show `git commit -m "Fix session expiry [post]"`, then `git push`. Highlight `[post]` in emerald. | **On-screen:** “Keep your workflow.”                                              |
+| 7–12s  | Terminal-style progress: “Reading 3 commits…” then one concise question.                          | **VO:** “Tag a commit. CommitDev finds the story—and asks when it needs context.” |
+| 12–19s | Cut to a polished draft card. Show a short, editable post and an understated platform badge.      | **VO:** “It turns the work into a draft you can actually make your own.”          |
+| 19–24s | Cursor edits one line, then selects **Approve & Publish**.                                        | **On-screen:** “You review. You approve.”                                         |
+| 24–27s | Brief status change to “Published,” then return to the product overview.                          | **VO:** “Nothing goes out until you say so.”                                      |
+| 27–30s | CommitDev wordmark, emerald terminal cursor, CTA.                                                 | **VO / On-screen:** “Keep shipping. Tell the story. Get started with `cdv init`.” |
 
 ### Audio and pacing
 

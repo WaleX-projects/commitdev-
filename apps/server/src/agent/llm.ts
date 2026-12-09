@@ -1,7 +1,7 @@
 import {
   BedrockRuntimeClient,
-  ConverseCommand,
   type ContentBlock,
+  ConverseCommand,
   type Message,
   type Tool,
 } from '@aws-sdk/client-bedrock-runtime'

@@ -10,7 +10,13 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center px-4" style={{ backgroundImage:'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)', backgroundSize:'24px 24px' }}>
+    <div
+      className="relative flex min-h-dvh items-center justify-center px-4"
+      style={{
+        backgroundImage: 'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)',
+        backgroundSize: '24px 24px',
+      }}
+    >
       <div className="relative w-full max-w-sm space-y-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center shadow-[0_8px_30px_rgba(0,0,0,.5)] sm:p-8">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
           <Terminal className="h-6 w-6" />
