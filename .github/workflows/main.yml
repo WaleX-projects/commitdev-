@@ -1,0 +1,42 @@
+name: Release CLI
+
+on:
+  push:
+    tags:
+      - "cli-v*"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Build CLI binaries
+        run: |
+          mkdir -p dist-cli
+          VERSION="${GITHUB_REF_NAME#cli-v}"
+          bun build --compile --target=bun-linux-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-linux-x64
+          bun build --compile --target=bun-darwin-arm64 apps/cli/src/index.ts --outfile dist-cli/cdv-darwin-arm64
+          bun build --compile --target=bun-darwin-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-darwin-x64
+          bun build --compile --target=bun-windows-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-windows-x64.exe
+          (cd dist-cli && sha256sum cdv-* > SHA256SUMS)
+          cat > dist-cli/cli-version.json <<EOF
+          {
+            "version": "${VERSION}",
+            "downloads": {
+              "linux-x64": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/cdv-linux-x64",
+              "darwin-arm64": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/cdv-darwin-arm64",
+              "darwin-x64": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/cdv-darwin-x64",
+              "windows-x64": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/cdv-windows-x64.exe"
+            },
+            "checksums_url": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/SHA256SUMS"
+          }
+          EOF
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist-cli/*
