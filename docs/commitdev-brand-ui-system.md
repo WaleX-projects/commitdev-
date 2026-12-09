@@ -121,3 +121,8 @@ Use this as a 30-second master. Frame the UI in the center so it can be cropped 
 - UI corners consistently rounded; borders subtle and crisp.
 - Show the human review/approval step.
 - No invented controls, fake analytics, exposed secrets, or unreadable tiny UI.
+
+
+
+
+

@@ -20,9 +20,7 @@ function isConfigured(config: CliConfig): boolean {
   return (
     isHttpUrl(config.serverUrl) &&
     isHttpUrl(config.supabaseUrl) &&
-    config.supabaseUrl !== DEFAULT_PUBLIC_CONFIG.supabaseUrl &&
-    config.supabaseAnonKey.length > 0 &&
-    config.supabaseAnonKey !== DEFAULT_PUBLIC_CONFIG.supabaseAnonKey
+    config.supabaseAnonKey.trim().length > 0
   )
 }
 

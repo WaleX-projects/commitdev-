@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import {
   ConfigFileError,
   clearConfigDirectory,
+  loadConfig,
   moveCorruptConfigFileToBackup,
   parseConfigFileContents,
 } from './config.ts'
@@ -22,6 +23,13 @@ import {
 import { detectMimeFromMagicBytes, parseScheduleTime, resolveUniquePrefix } from './utils.ts'
 
 describe('CLI configuration', () => {
+  it('uses production public Supabase credentials without prompting users', () => {
+    expect(loadConfig()).toMatchObject({
+      serverUrl: 'https://server-silent-sun-1695.fly.dev',
+      supabaseUrl: 'https://srbmrjvxgjjzwzpqylen.supabase.co',
+    })
+  })
+
   it('explains how to recover from malformed config JSON', () => {
     expect(() => parseConfigFileContents('{broken json', '/tmp/config.json')).toThrow(
       ConfigFileError,
