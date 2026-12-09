@@ -9,6 +9,18 @@ import {
 
 const LINKEDIN_API_VERSION = '202611'
 
+/**
+ * Escapes characters reserved by LinkedIn's Little Text format so /rest/posts
+ * does not truncate commentary at unescaped parentheses, brackets, or symbols.
+ * Keeps valid #hashtags unescaped so LinkedIn still indexes them.
+ */
+export function formatLinkedInCommentary(text: string): string {
+  return text
+    .replace(/([\\|{}@[\]()<>#*~_])/g, '\\$1')
+    .replace(/(^|\s)\\#([A-Za-z0-9_]+)/g, '$1#$2')
+    .trim()
+}
+
 export interface LinkedInCredentials {
   access_token: string
   refresh_token?: string
@@ -121,7 +133,7 @@ export class LinkedInPublisher implements Publisher {
 
     const payload: Record<string, unknown> = {
       author: creds.person_urn,
-      commentary: input.draft.final_content,
+      commentary: formatLinkedInCommentary(input.draft.final_content),
       visibility: 'PUBLIC',
       distribution: {
         feedDistribution: 'MAIN_FEED',
