@@ -1,6 +1,13 @@
 import * as p from '@clack/prompts'
 import { CliError, getAuthenticatedContext, serverRequest } from '../client.ts'
-import { EXIT_USER_ERROR, loadConfig, loadSession, saveConfig } from '../config.ts'
+import {
+  clearConfigDirectory,
+  EXIT_USER_ERROR,
+  getConfigDir,
+  loadConfig,
+  loadSession,
+  saveConfig,
+} from '../config.ts'
 import {
   getGitRoot,
   getOriginRemote,
@@ -151,5 +158,12 @@ export async function cmdUninstall(purge: boolean): Promise<void> {
       await ctx.supabase.from('repos').delete().eq('user_id', ctx.userId).eq('full_name', fullName)
       console.log(`${theme.success('Purged')} ${fullName} from CommitDev.`)
     }
+  }
+
+  const configDir = getConfigDir()
+  if (clearConfigDirectory()) {
+    console.log(`${theme.success('Removed')} local CLI configuration and session from ${configDir}`)
+  } else {
+    console.log(theme.muted(`No local CLI configuration found at ${configDir}.`))
   }
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   ConfigFileError,
+  clearConfigDirectory,
   moveCorruptConfigFileToBackup,
   parseConfigFileContents,
 } from './config.ts'
@@ -55,6 +56,23 @@ describe('CLI configuration', () => {
       expect(readFileSync(configPath, 'utf8')).toBe(contents)
     } finally {
       rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('removes the whole local config directory on uninstall', () => {
+    const parentDir = mkdtempSync(join(tmpdir(), 'cdv-uninstall-test-'))
+    const configDir = join(parentDir, 'commitdev')
+    try {
+      mkdirSync(configDir)
+      writeFileSync(join(configDir, 'config.json'), '{}', 'utf8')
+      writeFileSync(join(configDir, 'session.json'), '{}', 'utf8')
+      writeFileSync(join(configDir, 'config.json.corrupt-backup'), '{}', 'utf8')
+
+      expect(clearConfigDirectory(configDir)).toBe(true)
+      expect(existsSync(configDir)).toBe(false)
+      expect(clearConfigDirectory(configDir)).toBe(false)
+    } finally {
+      rmSync(parentDir, { recursive: true, force: true })
     }
   })
 })

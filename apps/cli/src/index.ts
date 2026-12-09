@@ -37,7 +37,7 @@ ${theme.primary('Setup:')}
   cdv login                     Sign in via browser device flow
   cdv logout                    Clear local session
   cdv whoami                    Show account, repo, and platforms
-  cdv uninstall [--purge]       Remove git hook (and optionally server data)
+  cdv uninstall [--purge]       Remove git hook and local config (optionally server data)
 
 ${theme.primary('Drafts & Posts:')}
   cdv drafts [--all]            List drafts
@@ -84,7 +84,8 @@ const COMMAND_HELP: Record<string, string> = {
   config:
     'Usage: cdv config init|repair | cdv config [get|set] [default_platforms|auto_publish|mode] [value]',
   doctor: 'Usage: cdv doctor [--fix] [--json]',
-  uninstall: 'Usage: cdv uninstall [--purge]',
+  uninstall:
+    'Usage: cdv uninstall [--purge]\nRemoves the local config directory; --purge also deletes current repo data.',
 }
 
 async function main(): Promise<void> {

@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -35,9 +36,8 @@ export interface CliSession {
 
 export const DEFAULT_PUBLIC_CONFIG = {
   serverUrl: 'https://server-silent-sun-1695.fly.dev',
-  supabaseUrl: 'https://srbmrjvxgjjzwzpqylen.supabase.co',
-  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyYm1yanZ4Z2pqend6cHF5bGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NzIxNTMsImV4cCI6MjEwMzE0ODE1M30.uWWfZW5IVXBslMTqiTbI-Jy7yJIZM9P4lERnhim3TRY'
-
+  supabaseUrl: 'https://your-project-ref.supabase.co',
+  supabaseAnonKey: 'your-public-supabase-anon-key',
 } as const
 
 export class ConfigFileError extends Error {
@@ -86,6 +86,12 @@ export function getConfigDir(): string {
 
 export function getConfigFilePath(): string {
   return join(getConfigDir(), 'config.json')
+}
+
+export function clearConfigDirectory(configDir = getConfigDir()): boolean {
+  if (!existsSync(configDir)) return false
+  rmSync(configDir, { recursive: true })
+  return true
 }
 
 function ensureConfigDir(): string {
@@ -226,10 +232,9 @@ export function loadSession(): CliSession | null {
   const sessionPath = join(getConfigDir(), 'session.json')
   if (!existsSync(sessionPath)) return null
 
-  const contents = readFileSync(sessionPath, 'utf8')
   let parsed: unknown
   try {
-    parsed = JSON.parse(contents)
+    parsed = JSON.parse(readFileSync(sessionPath, 'utf8'))
   } catch {
     throw new Error(
       `Invalid session file at ${sessionPath}. Run \`cdv logout\`, then \`cdv login\`.`,
