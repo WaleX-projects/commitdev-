@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-BASE_URL="${COMMITDEV_DOWNLOAD_URL:-https://github.com/commitdev/commitdev/releases/latest/download}"
+BASE_URL="${COMMITDEV_DOWNLOAD_URL:-https://github.com/WaleX-projects/commitdev-/releases/latest/download}"
 INSTALL_DIR="${COMMITDEV_INSTALL_DIR:-$HOME/.local/bin}"
 
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"

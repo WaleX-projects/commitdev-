@@ -51,9 +51,9 @@ export default function LandingPage() {
   }, [])
 
   const macLinux =
-    'curl -fsSL https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.sh | sh'
+    'curl -fsSL https://raw.githubusercontent.com/WaleX-projects/commitdev-/main/scripts/install.sh | sh'
   const windows =
-    'irm https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.ps1 | iex'
+    'irm https://raw.githubusercontent.com/WaleX-projects/commitdev-/main/scripts/install.ps1 | iex'
 
   function scrollInstall() {
     document.getElementById('install')?.scrollIntoView({ behavior: 'smooth' })

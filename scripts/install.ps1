@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$BaseUrl = if ($env:COMMITDEV_DOWNLOAD_URL) { $env:COMMITDEV_DOWNLOAD_URL } else { "https://github.com/commitdev/commitdev/releases/latest/download" }
+$BaseUrl = if ($env:COMMITDEV_DOWNLOAD_URL) { $env:COMMITDEV_DOWNLOAD_URL } else { "https://github.com/WaleX-projects/commitdev-/releases/latest/download" }
 $InstallDir = if ($env:COMMITDEV_INSTALL_DIR) { $env:COMMITDEV_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "commitdev\bin" }
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null

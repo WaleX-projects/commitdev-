@@ -44,6 +44,20 @@ Turn Git coding activity into engaging developer social posts for LinkedIn, X, D
 
 ## CLI Usage & Release
 
+Install the latest standalone CLI:
+
+**macOS / Linux**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/WaleX-projects/commitdev-/main/scripts/install.sh | sh
+```
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/WaleX-projects/commitdev-/main/scripts/install.ps1 | iex
+```
+
 Run locally:
 
 ```sh

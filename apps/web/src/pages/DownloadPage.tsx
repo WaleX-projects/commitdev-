@@ -4,6 +4,10 @@ import { CopyButton, PageHeader } from '../components/Shared.tsx'
 import { api } from '../lib/api.ts'
 
 export function DownloadPage() {
+  const macLinuxCommand =
+    'curl -fsSL https://raw.githubusercontent.com/WaleX-projects/commitdev-/main/scripts/install.sh | sh'
+  const windowsCommand =
+    'irm https://raw.githubusercontent.com/WaleX-projects/commitdev-/main/scripts/install.ps1 | iex'
   const [latest, setLatest] = useState<{
     version: string
     downloads: Record<string, string>
@@ -27,21 +31,20 @@ export function DownloadPage() {
         <div>
           <div className="mb-1.5 text-xs font-medium text-zinc-400">macOS / Linux</div>
           <div className="mb-2">
-            <CopyButton value="curl -fsSL https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.sh | sh" />
+            <CopyButton value={macLinuxCommand} />
           </div>
           <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-[#09090b] p-3 font-mono text-xs text-emerald-300">
-            curl -fsSL https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.sh
-            | sh
+            {macLinuxCommand}
           </pre>
         </div>
 
         <div>
           <div className="mb-1.5 text-xs font-medium text-zinc-400">Windows (PowerShell)</div>
           <div className="mb-2">
-            <CopyButton value="irm https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.ps1 | iex" />
+            <CopyButton value={windowsCommand} />
           </div>
           <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-[#09090b] p-3 font-mono text-xs text-emerald-300">
-            irm https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.ps1 | iex
+            {windowsCommand}
           </pre>
         </div>
       </div>
