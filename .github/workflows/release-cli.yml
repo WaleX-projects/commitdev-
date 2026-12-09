@@ -39,4 +39,7 @@ jobs:
           EOF
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist-cli/*
+          files: |
+            dist-cli/*
+            scripts/install.sh
+            scripts/install.ps1
