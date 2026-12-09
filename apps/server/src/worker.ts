@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { AnthropicLlmClient, type LlmClient } from './agent/llm.ts'
+import { BedrockLlmClient, type LlmClient } from './agent/llm.ts'
 import { executeAgentRun } from './agent/runner.ts'
 import { getServiceSupabase } from './db.ts'
 import { getEnv } from './env.ts'
@@ -36,7 +36,7 @@ export class AgentWorker {
 
   private getLlm(): LlmClient {
     if (!this.llm) {
-      this.llm = new AnthropicLlmClient()
+      this.llm = new BedrockLlmClient()
     }
     return this.llm
   }

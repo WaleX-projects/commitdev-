@@ -50,6 +50,8 @@ Run locally:
 bun run --filter @commitdev/cli dev -- --help
 ```
 
+Create the per-user CLI configuration with `cdv config init`. It reads the shared workspace `.env` when run from this repository, or prompts for the Supabase URL and public anon key. If `config.json` is malformed, run `cdv config repair`; the broken file is preserved as a timestamped backup before a replacement is created. On Linux and macOS, the file is stored at `~/.config/commitdev/config.json`; on Windows, it is stored under `%APPDATA%\commitdev\config.json`. For a malformed session file, run `cdv logout` and then `cdv login`.
+
 Build standalone executables for all four targets (`linux-x64`, `darwin-arm64`, `darwin-x64`, `windows-x64`) by pushing a `cli-v*` tag (handled by `.github/workflows/release-cli.yml`), which publishes binaries, `SHA256SUMS`, and `cli-version.json`.
 
 ## Web app contract

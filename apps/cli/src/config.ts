@@ -3,12 +3,14 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { env, platform } from 'node:process'
+import { dirname, join } from 'node:path'
+import { cwd, env, pid, platform } from 'node:process'
+import { config as loadDotEnv } from 'dotenv'
 
 export const CLI_VERSION = '0.1.0'
 
@@ -31,17 +33,58 @@ export interface CliSession {
   user_id?: string
 }
 
-const DEFAULT_PUBLIC_CONFIG = {
-  serverUrl: 'http://127.0.0.1:8787',
+export const DEFAULT_PUBLIC_CONFIG = {
+  serverUrl: 'https://server-silent-sun-1695.fly.dev',
   supabaseUrl: 'https://your-project-ref.supabase.co',
   supabaseAnonKey: 'your-public-supabase-anon-key',
 } as const
+
+export class ConfigFileError extends Error {
+  constructor(path: string) {
+    super(
+      `Invalid config file at ${path}. Run \`cdv config repair\` to back it up and recreate it.`,
+    )
+    this.name = 'ConfigFileError'
+  }
+}
+
+export function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+function loadSharedWorkspaceEnv(): void {
+  let dir = cwd()
+  while (true) {
+    if (
+      existsSync(join(dir, 'apps', 'cli', 'package.json')) &&
+      existsSync(join(dir, 'packages', 'shared', 'package.json'))
+    ) {
+      loadDotEnv({ path: join(dir, '.env'), quiet: true })
+      return
+    }
+
+    const parent = dirname(dir)
+    if (parent === dir) return
+    dir = parent
+  }
+}
+
+loadSharedWorkspaceEnv()
 
 export function getConfigDir(): string {
   if (platform === 'win32' && env.APPDATA) {
     return join(env.APPDATA, 'commitdev')
   }
   return join(homedir(), '.config', 'commitdev')
+}
+
+export function getConfigFilePath(): string {
+  return join(getConfigDir(), 'config.json')
 }
 
 function ensureConfigDir(): string {
@@ -52,37 +95,58 @@ function ensureConfigDir(): string {
   return dir
 }
 
-function readFileConfig(): Partial<CliConfig> {
-  const configPath = join(getConfigDir(), 'config.json')
-  if (!existsSync(configPath)) return {}
+export function parseConfigFileContents(
+  contents: string,
+  configPath = getConfigFilePath(),
+): Partial<CliConfig> {
+  let parsed: unknown
   try {
-    return JSON.parse(readFileSync(configPath, 'utf8')) as Partial<CliConfig>
+    parsed = JSON.parse(contents)
   } catch {
-    return {}
+    throw new ConfigFileError(configPath)
   }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ConfigFileError(configPath)
+  }
+
+  const record = parsed as Record<string, unknown>
+  for (const key of ['serverUrl', 'supabaseUrl', 'supabaseAnonKey', 'defaultRepoId'] as const) {
+    const value = record[key]
+    if (value !== undefined && typeof value !== 'string') {
+      throw new ConfigFileError(configPath)
+    }
+  }
+
+  for (const key of ['serverUrl', 'supabaseUrl'] as const) {
+    const value = record[key]
+    if (typeof value === 'string' && value.trim() && !isHttpUrl(value.trim())) {
+      throw new ConfigFileError(configPath)
+    }
+  }
+
+  return record as Partial<CliConfig>
 }
 
-export function loadConfig(): CliConfig {
+function readFileConfig(): Partial<CliConfig> {
+  const configPath = getConfigFilePath()
+  if (!existsSync(configPath)) return {}
+  return parseConfigFileContents(readFileSync(configPath, 'utf8'), configPath)
+}
+
+export function loadConfigForSetup(): CliConfig {
   const fileCfg = readFileConfig()
 
   const serverUrl =
-    env.SERVER_PUBLIC_URL?.trim() ||
-    fileCfg.serverUrl?.trim() ||
-    DEFAULT_PUBLIC_CONFIG.serverUrl
+    env.SERVER_PUBLIC_URL?.trim() || fileCfg.serverUrl?.trim() || DEFAULT_PUBLIC_CONFIG.serverUrl
 
   const supabaseUrl =
-    env.SUPABASE_URL?.trim() ||
-    fileCfg.supabaseUrl?.trim() ||
-    DEFAULT_PUBLIC_CONFIG.supabaseUrl
+    env.SUPABASE_URL?.trim() || fileCfg.supabaseUrl?.trim() || DEFAULT_PUBLIC_CONFIG.supabaseUrl
 
   const supabaseAnonKey =
     env.SUPABASE_ANON_KEY?.trim() ||
     fileCfg.supabaseAnonKey?.trim() ||
     DEFAULT_PUBLIC_CONFIG.supabaseAnonKey
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Missing Supabase client configuration.')
-  }
 
   return {
     serverUrl,
@@ -92,12 +156,29 @@ export function loadConfig(): CliConfig {
   }
 }
 
+export function loadConfig(): CliConfig {
+  const config = loadConfigForSetup()
+  if (
+    !isHttpUrl(config.serverUrl) ||
+    !isHttpUrl(config.supabaseUrl) ||
+    config.supabaseUrl === DEFAULT_PUBLIC_CONFIG.supabaseUrl ||
+    config.supabaseAnonKey === DEFAULT_PUBLIC_CONFIG.supabaseAnonKey
+  ) {
+    throw new Error(
+      'CLI is not configured with Supabase credentials. Run `cdv config init` to set it up.',
+    )
+  }
+  return config
+}
+
 export function saveConfig(cfg: Partial<CliConfig>): void {
   const dir = ensureConfigDir()
-  const current = loadConfig()
+  const current = loadConfigForSetup()
   const next = { ...current, ...cfg }
+  const path = getConfigFilePath()
+  const tempPath = `${path}.${pid}.tmp`
   writeFileSync(
-    join(dir, 'config.json'),
+    tempPath,
     JSON.stringify(
       {
         serverUrl: next.serverUrl,
@@ -108,18 +189,64 @@ export function saveConfig(cfg: Partial<CliConfig>): void {
       null,
       2,
     ),
-    'utf8',
+    { encoding: 'utf8', mode: 0o600 },
   )
+  renameSync(tempPath, path)
+  if (platform !== 'win32') {
+    chmodSync(path, 0o600)
+    chmodSync(dir, 0o700)
+  }
+}
+
+export function moveCorruptConfigFileToBackup(configPath = getConfigFilePath()): string {
+  if (!existsSync(configPath)) {
+    throw new Error(`No config file found at ${configPath}.`)
+  }
+
+  try {
+    parseConfigFileContents(readFileSync(configPath, 'utf8'), configPath)
+  } catch (error) {
+    if (!(error instanceof ConfigFileError)) throw error
+    const timestamp = new Date().toISOString().replaceAll(':', '-')
+    let backupPath = `${configPath}.corrupt-${timestamp}`
+    let suffix = 1
+    while (existsSync(backupPath)) {
+      backupPath = `${configPath}.corrupt-${timestamp}-${suffix}`
+      suffix++
+    }
+    renameSync(configPath, backupPath)
+    return backupPath
+  }
+
+  throw new Error(`Config file at ${configPath} is valid; it was not changed.`)
 }
 
 export function loadSession(): CliSession | null {
   const sessionPath = join(getConfigDir(), 'session.json')
   if (!existsSync(sessionPath)) return null
+
+  const contents = readFileSync(sessionPath, 'utf8')
+  let parsed: unknown
   try {
-    return JSON.parse(readFileSync(sessionPath, 'utf8')) as CliSession
+    parsed = JSON.parse(contents)
   } catch {
-    return null
+    throw new Error(
+      `Invalid session file at ${sessionPath}. Run \`cdv logout\`, then \`cdv login\`.`,
+    )
   }
+
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    Array.isArray(parsed) ||
+    typeof (parsed as Record<string, unknown>).refresh_token !== 'string'
+  ) {
+    throw new Error(
+      `Invalid session file at ${sessionPath}. Run \`cdv logout\`, then \`cdv login\`.`,
+    )
+  }
+
+  return parsed as CliSession
 }
 
 export function saveSession(session: CliSession): void {

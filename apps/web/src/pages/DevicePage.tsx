@@ -62,8 +62,8 @@ export function DevicePage() {
             <input
               type="text"
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              maxLength={8}
+              onChange={(e) => setCode(e.target.value.replace(/-/g,'').toUpperCase())}
+              maxLength={9}
               required
               placeholder="ABCD1234"
               className="w-full rounded-lg border border-zinc-800 bg-[#18181b] px-4 py-3 text-center font-mono text-xl tracking-[0.25em] text-emerald-300 uppercase focus:border-emerald-500 focus:outline-none"

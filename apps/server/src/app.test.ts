@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'bun:test'
+import { beforeAll, describe, expect, it, spyOn } from 'bun:test'
 import { createHmac, randomBytes } from 'node:crypto'
 import { createApp } from './app.ts'
 import { loadEnv } from './env.ts'
@@ -194,6 +194,97 @@ describe('Server HTTP API', () => {
 
     expect(res.status).toBe(201)
     expect(db.store.agent_runs?.[0]?.sha_to).toBe(resolvedSha)
+  })
+
+  it('reports Hashnode HTML responses as an upstream error with safe diagnostics', async () => {
+    const db = createMockDb()
+    const errorLog = spyOn(console, 'error').mockImplementation(() => {})
+    const app = createApp({
+      db: db as never,
+      verifyToken: async () => ({ id: 'user-1' }),
+      fetchImpl: Object.assign(
+        async (..._args: Parameters<typeof fetch>) =>
+          new Response('<html>Bad Gateway</html>', {
+            status: 200,
+            headers: { 'content-type': 'text/html' },
+          }),
+        { preconnect: fetch.preconnect },
+      ),
+    })
+
+    try {
+      const res = await app.request('/integrations/hashnode/key', {
+        method: 'PUT',
+        headers: {
+          Authorization: 'Bearer test-token',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ api_key: 'secret-hashnode-key' }),
+      })
+
+      expect(res.status).toBe(502)
+      expect(await res.json()).toEqual({
+        error: {
+          code: 'UPSTREAM_ERROR',
+          message: 'Hashnode returned a non-JSON response (HTTP 200, text/html)',
+        },
+      })
+      expect(errorLog).toHaveBeenCalledTimes(1)
+      expect(String(errorLog.mock.calls[0]?.[0])).toContain(
+        'integration_validation_invalid_response',
+      )
+      expect(String(errorLog.mock.calls[0]?.[0])).toContain('"contentType":"text/html"')
+      expect(String(errorLog.mock.calls[0]?.[0])).not.toContain('secret-hashnode-key')
+      expect(db.store.integrations).toHaveLength(0)
+    } finally {
+      errorLog.mockRestore()
+    }
+  })
+
+  it('surfaces Hashnode API redirects as an upstream access issue', async () => {
+    const redirectLocation = 'https://hashnode.com/announcements/graphql-api'
+    const warnLog = spyOn(console, 'warn').mockImplementation(() => {})
+    let redirectMode: RequestInit['redirect']
+    const app = createApp({
+      db: createMockDb() as never,
+      verifyToken: async () => ({ id: 'user-1' }),
+      fetchImpl: Object.assign(
+        async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+          redirectMode = init?.redirect
+          return new Response(null, {
+            status: 301,
+            headers: { location: redirectLocation },
+          })
+        },
+        { preconnect: fetch.preconnect },
+      ),
+    })
+
+    try {
+      const res = await app.request('/integrations/hashnode/key', {
+        method: 'PUT',
+        headers: {
+          Authorization: 'Bearer test-token',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ api_key: 'secret-hashnode-key' }),
+      })
+
+      expect(redirectMode).toBe('manual')
+      expect(res.status).toBe(502)
+      expect(await res.json()).toEqual({
+        error: {
+          code: 'UPSTREAM_REDIRECT',
+          message: `Hashnode redirected its GraphQL API request to ${redirectLocation}. Check Hashnode publication API access.`,
+        },
+      })
+      expect(String(warnLog.mock.calls[0]?.[0])).toContain(
+        'integration_validation_upstream_redirect',
+      )
+      expect(String(warnLog.mock.calls[0]?.[0])).toContain(redirectLocation)
+    } finally {
+      warnLog.mockRestore()
+    }
   })
 
   it('validates GitHub webhook signatures and routes push events by mode/tag/paused', async () => {

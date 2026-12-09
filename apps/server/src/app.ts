@@ -16,7 +16,7 @@ import {
 } from '@commitdev/shared'
 import { type Context, Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { AnthropicLlmClient, type LlmClient } from './agent/llm.ts'
+import { BedrockLlmClient, type LlmClient } from './agent/llm.ts'
 import {
   polishDraftWithLlm,
   regenerateDraftWithLlm,
@@ -63,7 +63,7 @@ export function createApp(deps: AppDependencies = {}) {
   const github = deps.github ?? new GitHubClient()
   const fetchImpl = deps.fetchImpl ?? fetch
   const verifyToken = deps.verifyToken ?? verifySupabaseBearer
-  const getLlm = () => deps.llm ?? new AnthropicLlmClient()
+  const getLlm = () => deps.llm ?? new BedrockLlmClient()
 
   const app = new Hono<{ Variables: AppVariables }>()
 
@@ -332,7 +332,7 @@ export function createApp(deps: AppDependencies = {}) {
     return c.json({ repo })
   })
 
-  app.post('/runs/trigger', requireAuth, async (c) => {
+app.post('/runs/trigger', requireAuth, async (c) => {
     const body = await c.req.json().catch(() => null)
     const parsed = TriggerRunRequestSchema.safeParse(body)
     if (!parsed.success) {
@@ -367,6 +367,53 @@ export function createApp(deps: AppDependencies = {}) {
       )
     }
 
+    const { data: profile } = await db
+      .from('profiles')
+      .select('default_platforms')
+      .eq('id', userId)
+      .maybeSingle()
+
+    const platforms = resolvePlatforms(
+      parsed.data.platforms ?? [],
+      (profile?.default_platforms as Platform[]) ?? ['linkedin'],
+    )
+
+    const sortedPlatforms = [...platforms].sort()
+    const forceRerun = Boolean((parsed.data as { force?: boolean }).force)
+
+    // Checkpoint: return existing in-flight or completed run for this exact commit + platform set
+    const { data: existingRuns } = await db
+      .from('agent_runs')
+      .select('id, status, repo_id, sha_to, platforms, created_at')
+      .eq('repo_id', repo.id)
+      .eq('user_id', userId)
+      .eq('sha_to', shaTo)
+      .in('status', ['queued', 'investigating', 'drafting', 'ready'])
+      .order('created_at', { ascending: false })
+      .limit(5)
+
+    const matchingRun = (existingRuns ?? []).find((r) => {
+      const existingPlatforms = [...((r.platforms as string[]) ?? [])].sort()
+      return (
+        existingPlatforms.length === sortedPlatforms.length &&
+        existingPlatforms.every((p, idx) => p === sortedPlatforms[idx])
+      )
+    })
+
+    if (matchingRun && !forceRerun) {
+      return c.json(
+        {
+          run: matchingRun,
+          skipped: true,
+          reason:
+            matchingRun.status === 'ready'
+              ? 'Already generated drafts for this latest commit'
+              : 'A run for this commit is already in progress',
+        },
+        200,
+      )
+    }
+
     let commitMessages: string[] = []
     if (repo.installation_id) {
       const commits = await github.getCommitsInRange(
@@ -378,17 +425,6 @@ export function createApp(deps: AppDependencies = {}) {
       )
       commitMessages = commits.map((cm) => cm.message)
     }
-
-    const { data: profile } = await db
-      .from('profiles')
-      .select('default_platforms')
-      .eq('id', userId)
-      .maybeSingle()
-
-    const platforms = resolvePlatforms(
-      parsed.data.platforms ?? [],
-      (profile?.default_platforms as Platform[]) ?? ['linkedin'],
-    )
 
     const { data: run, error } = await db
       .from('agent_runs')
@@ -412,6 +448,8 @@ export function createApp(deps: AppDependencies = {}) {
     return c.json({ run }, 201)
   })
 
+
+  
   app.post('/drafts/:id/approve', requireAuth, async (c) => {
     const draftId = c.req.param('id')
     if (!draftId) return c.json(errorJson('INVALID_INPUT', 'Missing draft id'), 400)
@@ -476,15 +514,14 @@ export function createApp(deps: AppDependencies = {}) {
     }
 
     // Async style learning (best-effort)
-    if (env.ANTHROPIC_API_KEY) {
-      void updateStyleProfileFromEdit({
-        db,
-        llm: getLlm(),
-        userId,
-        originalContent: draft.original_content as string,
-        finalContent: draft.final_content as string,
-      }).catch((e) => logger.warn('Style update failed', { error: String(e) }))
-    }
+    // Async style learning (best-effort)
+    void updateStyleProfileFromEdit({
+      db,
+      llm: getLlm(),
+      userId,
+      originalContent: draft.original_content as string,
+      finalContent: draft.final_content as string,
+    }).catch((e) => logger.warn('Style update failed', { error: String(e) }))
 
     const isDueNow =
       !updated.scheduled_at || Date.parse(updated.scheduled_at as string) <= Date.now()
@@ -904,20 +941,69 @@ export function createApp(deps: AppDependencies = {}) {
       accountLabel = user.username ? `@${user.username}` : 'Dev.to'
       credsPayload = { api_key: parsed.data.api_key, username: user.username }
     } else {
-      const res = await fetchImpl('https://gql.hashnode.com', {
-        method: 'POST',
-        headers: {
-          Authorization: parsed.data.api_key,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          query: 'query { me { username publications(first: 1) { edges { node { id } } } } }',
-        }),
-      })
-      if (!res.ok) {
-        return c.json(errorJson('INVALID_KEY', 'Hashnode API key validation failed'), 422)
+      let res: Response
+      try {
+        res = await fetchImpl('https://gql.hashnode.com', {
+          method: 'POST',
+          headers: {
+            Authorization: parsed.data.api_key,
+            'Content-Type': 'application/json',
+          },
+          redirect: 'manual',
+          body: JSON.stringify({
+            query: 'query { me { username publications(first: 1) { edges { node { id } } } } }',
+          }),
+        })
+      } catch (error) {
+        logger.error('integration_validation_upstream_error', {
+          requestId: c.get('requestId'),
+          platform,
+          upstream: 'gql.hashnode.com',
+          error: error instanceof Error ? error.message : String(error),
+        })
+        return c.json(errorJson('UPSTREAM_ERROR', 'Could not reach the Hashnode API'), 502)
       }
-      const gql = (await res.json()) as {
+
+      const contentType = res.headers.get('content-type') ?? 'unknown'
+      if (res.status >= 300 && res.status < 400) {
+        const redirectLocation = res.headers.get('location')
+        logger.warn('integration_validation_upstream_redirect', {
+          requestId: c.get('requestId'),
+          platform,
+          upstream: 'gql.hashnode.com',
+          upstreamStatus: res.status,
+          redirectLocation,
+        })
+        return c.json(
+          errorJson(
+            'UPSTREAM_REDIRECT',
+            `Hashnode redirected its GraphQL API request${redirectLocation ? ` to ${redirectLocation}` : ''}. Check Hashnode publication API access.`,
+          ),
+          502,
+        )
+      }
+
+      if (!res.ok) {
+        const status = res.status >= 500 || res.status === 429 ? 502 : 422
+        logger.warn('integration_validation_upstream_rejected', {
+          requestId: c.get('requestId'),
+          platform,
+          upstream: 'gql.hashnode.com',
+          upstreamStatus: res.status,
+          contentType,
+        })
+        return c.json(
+          errorJson(
+            status === 422 ? 'INVALID_KEY' : 'UPSTREAM_ERROR',
+            status === 422
+              ? `Hashnode rejected the API key (HTTP ${res.status})`
+              : `Hashnode API returned HTTP ${res.status}`,
+          ),
+          status,
+        )
+      }
+
+      let gql: {
         data?: {
           me?: {
             username?: string
@@ -925,6 +1011,25 @@ export function createApp(deps: AppDependencies = {}) {
           }
         }
       }
+      try {
+        gql = (await res.json()) as typeof gql
+      } catch {
+        logger.error('integration_validation_invalid_response', {
+          requestId: c.get('requestId'),
+          platform,
+          upstream: 'gql.hashnode.com',
+          upstreamStatus: res.status,
+          contentType,
+        })
+        return c.json(
+          errorJson(
+            'UPSTREAM_ERROR',
+            `Hashnode returned a non-JSON response (HTTP ${res.status}, ${contentType})`,
+          ),
+          502,
+        )
+      }
+
       const pubId = gql.data?.me?.publications?.edges?.[0]?.node?.id
       if (!gql.data?.me || !pubId) {
         return c.json(errorJson('INVALID_KEY', 'Hashnode key valid but no publication found'), 422)

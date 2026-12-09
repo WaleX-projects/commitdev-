@@ -20,8 +20,7 @@ export class CliError extends Error {
 export function createCliSupabase(accessToken?: string): SupabaseClient {
   const cfg = loadConfig()
 
-  return createClient(cfg.supabaseUrl,
-     cfg.supabaseAnonKey, {
+  return createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

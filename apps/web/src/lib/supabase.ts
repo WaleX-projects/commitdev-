@@ -7,6 +7,8 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Set SUPABASE_URL and SUPABASE_ANON_KEY in the repository-root .env file.')
 }
 
+
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,

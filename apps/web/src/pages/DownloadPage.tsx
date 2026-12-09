@@ -1,6 +1,7 @@
 import { Download, Terminal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api.ts'
+import { CopyButton, PageHeader } from '../components/Shared.tsx'
 
 export function DownloadPage() {
   const [latest, setLatest] = useState<{
@@ -17,17 +18,12 @@ export function DownloadPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Install CommitDev CLI</h1>
-        <p className="text-sm text-zinc-400">
-          Standalone binary (<code className="text-emerald-300">cdv</code> /{' '}
-          <code className="text-emerald-300">commitdev</code>) with no Node or runtime required.
-        </p>
-      </div>
+      <PageHeader title="Install CommitDev CLI" subtitle="Standalone binary (cdv / commitdev) with no Node or runtime required." />
 
       <div className="space-y-4 rounded-xl border border-zinc-800 bg-[#111114] p-5">
         <div>
           <div className="mb-1.5 text-xs font-medium text-zinc-400">macOS / Linux</div>
+          <div className="mb-2"><CopyButton value="curl -fsSL https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.sh | sh" /></div>
           <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-[#09090b] p-3 font-mono text-xs text-emerald-300">
             curl -fsSL https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.sh
             | sh
@@ -36,6 +32,7 @@ export function DownloadPage() {
 
         <div>
           <div className="mb-1.5 text-xs font-medium text-zinc-400">Windows (PowerShell)</div>
+          <div className="mb-2"><CopyButton value="irm https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.ps1 | iex" /></div>
           <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-[#09090b] p-3 font-mono text-xs text-emerald-300">
             irm https://raw.githubusercontent.com/commitdev/commitdev/main/scripts/install.ps1 | iex
           </pre>

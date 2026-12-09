@@ -18,6 +18,7 @@ import { PlatformBadge } from '../components/PlatformBadge.tsx'
 import { ApiClientError, api, type DraftRecord } from '../lib/api.ts'
 import { useAuth } from '../lib/auth.tsx'
 import { supabase } from '../lib/supabase.ts'
+import { CharacterCounter, EmptyState, ErrorState, PageHeader, SkeletonRows } from '../components/Shared.tsx'
 
 interface RunRow {
   id: string
@@ -141,9 +142,12 @@ export function InboxPage() {
         void loadInbox()
       })
       .subscribe()
+    const openCompose = () => setComposeOpen(true)
+    window.addEventListener('commitdev:compose', openCompose)
 
     return () => {
       window.removeEventListener('focus', onFocus)
+      window.removeEventListener('commitdev:compose', openCompose)
       void supabase.removeChannel(channel)
     }
   }, [loadInbox])
@@ -283,22 +287,15 @@ export function InboxPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Inbox</h1>
-          <p className="text-sm text-zinc-400">
-            Review agent runs, answer questions, and approve drafts.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setComposeOpen(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-3.5 py-2 text-sm font-medium text-zinc-950 transition-colors hover:bg-emerald-400"
-        >
-          <PenLine className="h-4 w-4" />
-          Compose
-        </button>
-      </div>
+      <PageHeader
+        title="Inbox"
+        subtitle="Review agent runs, answer questions, and approve drafts."
+        actions={
+          <button type="button" onClick={() => setComposeOpen(true)} className="flex h-11 items-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">
+            <PenLine className="h-4 w-4" /><span className="hidden sm:inline">Compose</span>
+          </button>
+        }
+      />
 
       {errorMsg && (
         <div className="flex items-start justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
@@ -416,14 +413,14 @@ export function InboxPage() {
           Drafts ({drafts.length})
         </h2>
 
-        {!loading && drafts.length === 0 && runs.length === 0 && questions.length === 0 && (
-          <div className="rounded-xl border border-zinc-800 bg-[#111114] p-10 text-center">
-            <p className="text-sm font-medium text-zinc-200">All caught up.</p>
-            <p className="mt-1 text-xs text-zinc-500">
-              Push a commit with <code className="text-emerald-300">[post]</code> or click Compose.
-            </p>
-          </div>
-        )}
+        {loading ? <SkeletonRows /> : !drafts.length && !runs.length && !questions.length ? (
+          <EmptyState
+            icon={<Check className="h-5 w-5" />}
+            title="All caught up"
+            description="Tag a commit with [post] to start a draft."
+            action={<button type="button" onClick={() => setComposeOpen(true)} className="h-11 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]">Compose</button>}
+          />
+        ) : null}
 
         {drafts.map((draft) => {
           const editState = edits[draft.id] ?? {
@@ -445,7 +442,7 @@ export function InboxPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <PlatformBadge platform={draft.platform} />
-                  <span className="font-mono text-xs text-emerald-300">{draft.id.slice(0, 8)}</span>
+                  <a href={`/drafts/${draft.id}`} className="font-mono text-xs text-[var(--mint)] hover:underline">{draft.id.slice(0, 8)}</a>
                   {draft.is_suggestion && (
                     <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-300">
                       Suggested

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import {
+  ConfigFileError,
+  moveCorruptConfigFileToBackup,
+  parseConfigFileContents,
+} from './config.ts'
 import {
   computeCommitRange,
   HOOK_END_MARKER,
@@ -14,6 +19,45 @@ import {
   uninstallPrePushHook,
 } from './git.ts'
 import { detectMimeFromMagicBytes, parseScheduleTime, resolveUniquePrefix } from './utils.ts'
+
+describe('CLI configuration', () => {
+  it('explains how to recover from malformed config JSON', () => {
+    expect(() => parseConfigFileContents('{broken json', '/tmp/config.json')).toThrow(
+      ConfigFileError,
+    )
+    expect(() => parseConfigFileContents('{broken json', '/tmp/config.json')).toThrow(
+      'cdv config repair',
+    )
+  })
+
+  it('preserves a malformed config file in a backup during repair', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cdv-config-test-'))
+    const configPath = join(dir, 'config.json')
+    const contents = '{broken json'
+    try {
+      writeFileSync(configPath, contents, 'utf8')
+      const backupPath = moveCorruptConfigFileToBackup(configPath)
+      expect(existsSync(configPath)).toBe(false)
+      expect(readFileSync(backupPath, 'utf8')).toBe(contents)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('does not back up a valid config file during repair', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cdv-config-test-'))
+    const configPath = join(dir, 'config.json')
+    const contents = JSON.stringify({ serverUrl: 'https://server.example.test' })
+    try {
+      writeFileSync(configPath, contents, 'utf8')
+      expect(() => moveCorruptConfigFileToBackup(configPath)).toThrow('is valid')
+      expect(existsSync(configPath)).toBe(true)
+      expect(readFileSync(configPath, 'utf8')).toBe(contents)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
 
 describe('CLI git helpers', () => {
   it('parses HTTPS and SSH GitHub remote URLs', () => {

@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 import { Layout } from './components/Layout.tsx'
 import { AuthProvider, useAuth } from './lib/auth.tsx'
 import { DevicePage } from './pages/DevicePage.tsx'
@@ -9,6 +10,9 @@ import { LoginPage } from './pages/LoginPage.tsx'
 import { PostsPage } from './pages/PostsPage.tsx'
 import { ReposPage } from './pages/ReposPage.tsx'
 import { SettingsPage } from './pages/SettingsPage.tsx'
+
+const LandingPage = lazy(() => import('./pages/LandingPage.tsx'))
+const DraftDetailPage = lazy(() => import('./pages/DraftDetailPage.tsx'))
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth()
@@ -25,6 +29,25 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function AuthAwareHome() {
+  const { session, loading } = useAuth()
+  if (loading) return <div className="min-h-dvh bg-[var(--background)]" aria-label="Loading" />
+  if (!session) {
+    return (
+      <Suspense fallback={<div className="min-h-dvh bg-[var(--background)]" />}>
+        <LandingPage />
+      </Suspense>
+    )
+  }
+  return (
+    <RequireAuth>
+      <Layout>
+        <InboxPage />
+      </Layout>
+    </RequireAuth>
+  )
+}
+
 export function App() {
   return (
     <AuthProvider>
@@ -33,13 +56,26 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/device" element={<DevicePage />} />
           <Route
+            path="/"
+            element={
+              <AuthAwareHome />
+            }
+          />
+          <Route
             element={
               <RequireAuth>
                 <Layout />
               </RequireAuth>
             }
           >
-            <Route path="/" element={<InboxPage />} />
+            <Route
+              path="/drafts/:id"
+              element={
+                <Suspense fallback={<div className="h-32 animate-pulse rounded-xl bg-zinc-900" />}>
+                  <DraftDetailPage />
+                </Suspense>
+              }
+            />
             <Route path="/posts" element={<PostsPage />} />
             <Route path="/repos" element={<ReposPage />} />
             <Route path="/integrations" element={<IntegrationsPage />} />

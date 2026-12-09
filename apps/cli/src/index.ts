@@ -2,6 +2,7 @@
 import { parse } from '@bomb.sh/args'
 import { CliError } from './client.ts'
 import { cmdLogin, cmdLogout, cmdWhoami } from './commands/auth.ts'
+import { cmdConfigFile } from './commands/config-file.ts'
 import { cmdAuto, cmdConfig, cmdConnect, cmdDisconnect, cmdPause } from './commands/control.ts'
 import {
   cmdAnswer,
@@ -52,7 +53,8 @@ ${theme.primary('Control & Diagnostics:')}
   cdv pause | resume            Pause/resume CommitDev for current repo
   cdv connect <platform>        Connect linkedin, x, devto, or hashnode
   cdv disconnect <platform>     Disconnect a platform
-  cdv config [get|set]          View or update preferences
+  cdv config init|repair       Create or repair local config.json
+  cdv config [get|set]         View or update account preferences
   cdv status                    Show runs, counts, and connection state
   cdv doctor [--fix]            Diagnose and repair setup issues
   cdv sync                      Refresh repo metadata from GitHub
@@ -79,7 +81,8 @@ const COMMAND_HELP: Record<string, string> = {
   auto: 'Usage: cdv auto on|off',
   connect: 'Usage: cdv connect <linkedin|x|devto|hashnode>',
   disconnect: 'Usage: cdv disconnect <linkedin|x|devto|hashnode>',
-  config: 'Usage: cdv config [get|set] [default_platforms|auto_publish|mode] [value]',
+  config:
+    'Usage: cdv config init|repair | cdv config [get|set] [default_platforms|auto_publish|mode] [value]',
   doctor: 'Usage: cdv doctor [--fix] [--json]',
   uninstall: 'Usage: cdv uninstall [--purge]',
 }
@@ -176,6 +179,10 @@ async function main(): Promise<void> {
       await cmdDisconnect(arg1)
       return
     case 'config':
+      if (arg1 === 'init' || arg1 === 'repair') {
+        await cmdConfigFile(arg1)
+        return
+      }
       await cmdConfig(arg1, arg2, arg3)
       return
     case 'status':

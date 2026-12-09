@@ -21,8 +21,7 @@ function findRootEnvFile(startDir: string): string | undefined {
 }
 
 function hydrateProcessEnvFromRoot(): void {
-  const startDir =
-    typeof import.meta.dirname === 'string' ? import.meta.dirname : process.cwd()
+  const startDir = typeof import.meta.dirname === 'string' ? import.meta.dirname : process.cwd()
   const rootEnvPath = findRootEnvFile(startDir)
 
   if (rootEnvPath) {
@@ -41,8 +40,11 @@ const EnvSchema = z.object({
   GITHUB_APP_ID: z.string().default(''),
   GITHUB_APP_PRIVATE_KEY: z.string().default(''),
   GITHUB_WEBHOOK_SECRET: z.string().default(''),
-  ANTHROPIC_API_KEY: z.string().default(''),
-  AGENT_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
+  AWS_REGION: z.string().min(1).default('us-east-1'),
+  AWS_ACCESS_KEY_ID: z.string().default(''),
+  AWS_SECRET_ACCESS_KEY: z.string().default(''),
+  //ANTHROPIC_API_KEY: z.string().default(''),
+  AGENT_MODEL: z.string().min(1).default('global.moonshotai.kimi-k3'),
   SERVER_PUBLIC_URL: z.string().url().default('http://127.0.0.1:8787'),
   WEB_PUBLIC_URL: z.string().url().default('http://localhost:5173'),
   CREDENTIALS_ENCRYPTION_KEY: z.string().min(1),

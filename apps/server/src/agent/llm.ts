@@ -1,4 +1,11 @@
-import Anthropic from '@anthropic-ai/sdk'
+import {
+  BedrockRuntimeClient,
+  ConverseCommand,
+  type ContentBlock,
+  type Message,
+  type Tool,
+} from '@aws-sdk/client-bedrock-runtime'
+import type { DocumentType } from '@smithy/types'
 import { getEnv } from '../env.ts'
 
 export interface LlmToolDefinition {
@@ -31,16 +38,67 @@ export interface LlmClient {
   }): Promise<LlmResponse>
 }
 
-export class AnthropicLlmClient implements LlmClient {
-  private readonly client: Anthropic
-  private readonly model: string
-
-  constructor(apiKey = getEnv().ANTHROPIC_API_KEY, model = getEnv().AGENT_MODEL) {
-    if (!apiKey) {
-      throw new Error('ANTHROPIC_API_KEY is not configured')
+function toBedrockMessages(messages: LlmMessage[]): Message[] {
+  return messages.map((msg) => {
+    if (typeof msg.content === 'string') {
+      return {
+        role: msg.role,
+        content: [{ text: msg.content }],
+      }
     }
-    this.client = new Anthropic({ apiKey })
-    this.model = model
+
+    const blocks: ContentBlock[] = msg.content.map((block): ContentBlock => {
+      if (block.type === 'text') {
+        return { text: block.text }
+      }
+      if (block.type === 'tool_use') {
+        return {
+          toolUse: {
+            toolUseId: block.id,
+            name: block.name,
+            input: block.input as DocumentType,
+          },
+        }
+      }
+      return {
+        toolResult: {
+          toolUseId: block.tool_use_id,
+          content: [{ text: block.content }],
+          status: block.is_error ? 'error' : 'success',
+        },
+      }
+    })
+
+    return {
+      role: msg.role,
+      content: blocks,
+    }
+  })
+}
+
+function toBedrockTools(tools?: LlmToolDefinition[]): Tool[] | undefined {
+  if (!tools || tools.length === 0) return undefined
+  return tools.map((tool) => ({
+    toolSpec: {
+      name: tool.name,
+      description: tool.description,
+      inputSchema: {
+        json: tool.input_schema as DocumentType,
+      },
+    },
+  }))
+}
+
+export class BedrockLlmClient implements LlmClient {
+  private readonly client: BedrockRuntimeClient
+  private readonly modelId: string
+
+  constructor(
+    modelId = getEnv().AGENT_MODEL || 'global.moonshotai.kimi-k3',
+    region = process.env.AWS_REGION ?? 'us-east-1',
+  ) {
+    this.client = new BedrockRuntimeClient({ region })
+    this.modelId = modelId
   }
 
   async createMessage(params: {
@@ -49,30 +107,38 @@ export class AnthropicLlmClient implements LlmClient {
     tools?: LlmToolDefinition[]
     maxTokens?: number
   }): Promise<LlmResponse> {
-    const response = await this.client.messages.create({
-      model: this.model,
-      max_tokens: params.maxTokens ?? 4096,
-      system: params.system,
-      tools: params.tools as Anthropic.Messages.Tool[] | undefined,
-      messages: params.messages as Anthropic.Messages.MessageParam[],
-    })
+    const bedrockTools = toBedrockTools(params.tools)
 
+    const response = await this.client.send(
+      new ConverseCommand({
+        modelId: this.modelId,
+        system: params.system ? [{ text: params.system }] : undefined,
+        messages: toBedrockMessages(params.messages),
+        inferenceConfig: {
+          maxTokens: params.maxTokens ?? 4096,
+        },
+        ...(bedrockTools ? { toolConfig: { tools: bedrockTools } } : {}),
+      }),
+    )
+
+    const outputBlocks = response.output?.message?.content ?? []
     const blocks: LlmContentBlock[] = []
-    for (const block of response.content) {
-      if (block.type === 'text') {
+
+    for (const block of outputBlocks) {
+      if (typeof block.text === 'string') {
         blocks.push({ type: 'text', text: block.text })
-      } else if (block.type === 'tool_use') {
+      } else if (block.toolUse?.toolUseId && block.toolUse?.name) {
         blocks.push({
           type: 'tool_use',
-          id: block.id,
-          name: block.name,
-          input: (block.input ?? {}) as Record<string, unknown>,
+          id: block.toolUse.toolUseId,
+          name: block.toolUse.name,
+          input: (block.toolUse.input ?? {}) as Record<string, unknown>,
         })
       }
     }
 
     return {
-      stopReason: response.stop_reason,
+      stopReason: response.stopReason ?? null,
       content: blocks,
     }
   }

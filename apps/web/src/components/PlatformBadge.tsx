@@ -1,29 +1,18 @@
 import type { Platform } from '@commitdev/shared'
 
-const LABELS: Record<Platform, { name: string; classes: string }> = {
-  linkedin: {
-    name: 'LinkedIn',
-    classes: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
-  },
-  x: {
-    name: 'X',
-    classes: 'border-zinc-500/40 bg-zinc-800/80 text-zinc-200',
-  },
-  devto: {
-    name: 'Dev.to',
-    classes: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-  },
-  hashnode: {
-    name: 'Hashnode',
-    classes: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300',
-  },
+const LABELS: Record<Platform, { name: string; color: string }> = {
+  linkedin: { name: 'LinkedIn', color: 'var(--info)' },
+  x: { name: 'X', color: 'var(--foreground)' },
+  devto: { name: 'Dev.to', color: 'var(--accent)' },
+  hashnode: { name: 'Hashnode', color: 'var(--accent)' },
 }
 
 export function PlatformBadge({ platform }: { platform: Platform }) {
   const cfg = LABELS[platform]
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${cfg.classes}`}
+      className="inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-medium"
+      style={{ color: cfg.color, borderColor: `color-mix(in srgb, ${cfg.color} 30%, transparent)`, background: `color-mix(in srgb, ${cfg.color} 10%, transparent)` }}
     >
       {cfg.name}
     </span>
