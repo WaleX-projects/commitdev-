@@ -44,6 +44,16 @@ Turn Git coding activity into engaging developer social posts for LinkedIn, X, D
 
 ## CLI Usage & Release
 
+For a source checkout, install the CLI globally with Bun:
+
+```sh
+bun install
+cd apps/cli
+bun link --global
+```
+
+This links the checkout, so keep it in place. To remove the Bun global link, run `bun unlink --global` from `apps/cli`.
+
 Install the latest standalone CLI:
 
 **macOS / Linux**
@@ -64,7 +74,7 @@ Run locally:
 bun run --filter @commitdev/cli dev -- --help
 ```
 
-Create the per-user CLI configuration with `cdv config init`. It reads the shared workspace `.env` when run from this repository, or prompts for the Supabase URL and public anon key. If `config.json` is malformed, run `cdv config repair`; the broken file is preserved as a timestamped backup before a replacement is created. On Linux and macOS, the file is stored at `~/.config/commitdev/config.json`; on Windows, it is stored under `%APPDATA%\commitdev\config.json`. For a malformed session file, run `cdv logout` and then `cdv login`.
+Create the per-user CLI configuration with `cdv config init`. It reads the shared workspace `.env` when run from this repository, or prompts for the Supabase URL and public anon key. If `config.json` is malformed, run `cdv config repair`; the broken file is preserved as a timestamped backup before a replacement is created. On Linux and macOS, the file is stored at `~/.config/commitdev/config.json`; on Windows, it is stored under `%APPDATA%\commitdev\config.json`. For a malformed session file, run `cdv logout` and then `cdv login`. `cdv uninstall` removes the Git hook and the entire local config directory (including the session and repair backups); run `cdv config init` to recreate it. It does not remove the CLI executable; use `bun unlink --global` for a Bun-linked install.
 
 Build standalone executables for all four targets (`linux-x64`, `darwin-arm64`, `darwin-x64`, `windows-x64`) by pushing a `cli-v*` tag (handled by `.github/workflows/release-cli.yml`), which publishes binaries, `SHA256SUMS`, and `cli-version.json`.
 
