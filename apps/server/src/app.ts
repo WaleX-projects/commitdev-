@@ -1166,18 +1166,51 @@ export function createApp(deps: AppDependencies = {}) {
     return c.json({ ok: true, trigger })
   })
 
-  app.get('/cli/latest', (c) => {
-    const base = env.CLI_DOWNLOAD_BASE_URL.replace(/\/$/, '')
-    const version = env.CLI_LATEST_VERSION
+
+  app.get('/get-config', (c) => {
+    const config = {
+      serverUrl: env.SERVER_PUBLIC_URL,
+      supabaseUrl: env.SUPABASE_URL,
+      supabaseAnonKey: env.SUPABASE_ANON_KEY,
+    } as const
+    return c.json({ config })
+  })
+
+  app.get('/cli/latest', async (c) => {
+    const base = env.CLI_DOWNLOAD_URL?.replace(/\/$/, '')
+
+    const response = await fetch(
+      'https://api.github.com/repos/WaleX-projects/commitdev-/releases/latest',
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'CommitDev-API',
+        },
+      },
+    )
+
+    if (!response.ok) {
+      return c.json(
+        { error: 'Failed to fetch latest CLI release' },
+        502,
+      )
+    }
+
+    const release = await response.json() as {
+      tag_name: string
+    }
+
+    const version = release.tag_name
+
     return c.json({
       version,
       downloads: base
         ? {
-            'linux-x64': `${base}/cdv-linux-x64`,
-            'darwin-arm64': `${base}/cdv-darwin-arm64`,
-            'darwin-x64': `${base}/cdv-darwin-x64`,
-            'windows-x64': `${base}/cdv-windows-x64.exe`,
-          }
+          'linux-x64': `${base}/cdv-linux-x64`,
+          'darwin-arm64': `${base}/cdv-darwin-arm64`,
+          'darwin-x64': `${base}/cdv-darwin-x64`,
+          'windows-x64': `${base}/cdv-windows-x64.exe`,
+        }
         : {},
       checksums_url: base ? `${base}/SHA256SUMS` : undefined,
     })

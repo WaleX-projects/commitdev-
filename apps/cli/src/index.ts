@@ -18,7 +18,7 @@ import { cmdInbox, cmdPost } from './commands/inbox.ts'
 import { cmdInit, cmdUninstall } from './commands/init.ts'
 import { cmdSnap } from './commands/snap.ts'
 import { cmdDoctor, cmdStatus, cmdSync, cmdUpdate } from './commands/status.ts'
-import { CLI_VERSION, EXIT_USER_ERROR } from './config.ts'
+import { CLI_VERSION, EXIT_USER_ERROR, refreshPublicServerConfig } from './config.ts'
 import { setNoColor, theme } from './theme.ts'
 
 function printMainHelp(): void {
@@ -116,6 +116,14 @@ async function main(): Promise<void> {
       printMainHelp()
     }
     return
+  }
+
+  const localOnlyCommand =
+    cmd === 'logout' ||
+    cmd === 'uninstall' ||
+    (cmd === 'config' && (arg1 === 'init' || arg1 === 'repair'))
+  if (!localOnlyCommand) {
+    await refreshPublicServerConfig()
   }
 
   switch (cmd) {

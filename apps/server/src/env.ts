@@ -51,7 +51,7 @@ const EnvSchema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().positive().max(20).default(2),
   PUBLISH_DRY_RUN: z.enum(['0', '1']).default('0'),
   CLI_LATEST_VERSION: z.string().default('0.1.0'),
-  CLI_DOWNLOAD_BASE_URL: z.string().default(''),
+  CLI_DOWNLOAD_URL: z.string().default(''),
   LINKEDIN_CLIENT_ID: z.string().default(''),
   LINKEDIN_CLIENT_SECRET: z.string().default(''),
   X_CLIENT_ID: z.string().default(''),

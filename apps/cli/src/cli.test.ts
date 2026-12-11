@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import {
   ConfigFileError,
   clearConfigDirectory,
-  loadConfig,
+  DEFAULT_PUBLIC_CONFIG,
+  fetchPublicServerConfig,
   moveCorruptConfigFileToBackup,
   parseConfigFileContents,
 } from './config.ts'
@@ -23,10 +24,22 @@ import {
 import { detectMimeFromMagicBytes, parseScheduleTime, resolveUniquePrefix } from './utils.ts'
 
 describe('CLI configuration', () => {
-  it('uses production public Supabase credentials without prompting users', () => {
-    expect(loadConfig()).toMatchObject({
-      serverUrl: 'https://server-silent-sun-1695.fly.dev',
-      supabaseUrl: 'https://srbmrjvxgjjzwzpqylen.supabase.co',
+  it('loads public Supabase settings from the server at runtime', async () => {
+    const config = await fetchPublicServerConfig(async (input) => {
+      expect(String(input)).toBe(`${DEFAULT_PUBLIC_CONFIG.serverUrl}/get-config`)
+      return Response.json({
+        config: {
+          serverUrl: DEFAULT_PUBLIC_CONFIG.serverUrl,
+          supabaseUrl: 'https://project.example.supabase.co',
+          supabaseAnonKey: 'current-public-key',
+        },
+      })
+    })
+
+    expect(config).toEqual({
+      serverUrl: DEFAULT_PUBLIC_CONFIG.serverUrl,
+      supabaseUrl: 'https://project.example.supabase.co',
+      supabaseAnonKey: 'current-public-key',
     })
   })
 

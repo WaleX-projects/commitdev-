@@ -12,7 +12,6 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { cwd, env, pid, platform } from 'node:process'
 import { config as loadDotEnv } from 'dotenv'
-
 export const CLI_VERSION = '0.1.0'
 
 export const EXIT_SUCCESS = 0
@@ -34,11 +33,12 @@ export interface CliSession {
   user_id?: string
 }
 
+type PublicServerConfig = Pick<CliConfig, 'serverUrl' | 'supabaseUrl' | 'supabaseAnonKey'>
+
+let publicServerConfig: PublicServerConfig | null = null
+
 export const DEFAULT_PUBLIC_CONFIG = {
   serverUrl: 'https://server-silent-sun-1695.fly.dev',
-  supabaseUrl: 'https://srbmrjvxgjjzwzpqylen.supabase.co',
-  supabaseAnonKey:
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyYm1yanZ4Z2pqend6cHF5bGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc1NzIxNTMsImV4cCI6MjEwMzE0ODE1M30.uWWfZW5IVXBslMTqiTbI-Jy7yJIZM9P4lERnhim3TRY',
 } as const
 
 export class ConfigFileError extends Error {
@@ -144,17 +144,22 @@ function readFileConfig(): Partial<CliConfig> {
 
 export function loadConfigForSetup(): CliConfig {
   const fileCfg = readFileConfig()
+  const remoteConfig = publicServerConfig
 
   const serverUrl =
-    env.SERVER_PUBLIC_URL?.trim() || fileCfg.serverUrl?.trim() || DEFAULT_PUBLIC_CONFIG.serverUrl
+    env.SERVER_PUBLIC_URL?.trim() ||
+    remoteConfig?.serverUrl ||
+    fileCfg.serverUrl?.trim() ||
+    DEFAULT_PUBLIC_CONFIG.serverUrl
 
   const supabaseUrl =
-    env.SUPABASE_URL?.trim() || fileCfg.supabaseUrl?.trim() || DEFAULT_PUBLIC_CONFIG.supabaseUrl
+    env.SUPABASE_URL?.trim() || remoteConfig?.supabaseUrl || fileCfg.supabaseUrl?.trim() || ''
 
   const supabaseAnonKey =
     env.SUPABASE_ANON_KEY?.trim() ||
+    remoteConfig?.supabaseAnonKey ||
     fileCfg.supabaseAnonKey?.trim() ||
-    DEFAULT_PUBLIC_CONFIG.supabaseAnonKey
+    ''
 
   return {
     serverUrl,
@@ -176,6 +181,66 @@ export function loadConfig(): CliConfig {
     )
   }
   return config
+}
+
+export async function fetchPublicServerConfig(
+  fetchImpl: (input: string, init?: RequestInit) => Promise<Response> = fetch,
+): Promise<PublicServerConfig> {
+  const bootstrapConfig = loadConfigForSetup()
+  const url = `${bootstrapConfig.serverUrl.replace(/\/$/, '')}/get-config`
+
+  let response: Response
+  try {
+    response = await fetchImpl(url, { signal: AbortSignal.timeout(5_000) })
+  } catch (error) {
+    const detail = error instanceof Error ? `: ${error.message}` : ''
+    throw new Error(`Could not fetch current CommitDev configuration from ${url}${detail}`)
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      `Could not fetch current CommitDev configuration from ${url} (HTTP ${response.status})`,
+    )
+  }
+
+  let payload: unknown
+  try {
+    payload = await response.json()
+  } catch {
+    throw new Error(`The configuration endpoint at ${url} returned invalid JSON`)
+  }
+
+  if (!payload || typeof payload !== 'object' || !('config' in payload)) {
+    throw new Error(`The configuration endpoint at ${url} returned an invalid response`)
+  }
+
+  const config = payload.config
+  if (
+    !config ||
+    typeof config !== 'object' ||
+    !('serverUrl' in config) ||
+    !('supabaseUrl' in config) ||
+    !('supabaseAnonKey' in config) ||
+    typeof config.serverUrl !== 'string' ||
+    typeof config.supabaseUrl !== 'string' ||
+    typeof config.supabaseAnonKey !== 'string' ||
+    !isHttpUrl(config.serverUrl) ||
+    !isHttpUrl(config.supabaseUrl) ||
+    !config.supabaseAnonKey.trim()
+  ) {
+    throw new Error(`The configuration endpoint at ${url} returned invalid public settings`)
+  }
+
+  return {
+    serverUrl: config.serverUrl,
+    supabaseUrl: config.supabaseUrl,
+    supabaseAnonKey: config.supabaseAnonKey,
+  }
+}
+
+export async function refreshPublicServerConfig(): Promise<PublicServerConfig> {
+  publicServerConfig = await fetchPublicServerConfig()
+  return publicServerConfig
 }
 
 export function saveConfig(cfg: Partial<CliConfig>): void {

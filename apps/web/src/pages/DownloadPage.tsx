@@ -69,7 +69,7 @@ export function DownloadPage() {
           </div>
         ) : (
           <p className="text-xs text-zinc-500">
-            Configure <code className="text-zinc-300">CLI_DOWNLOAD_BASE_URL</code> on the server to
+            Configure <code className="text-zinc-300">CLI_DOWNLOAD_URL</code> on the server to
             list direct release binaries.
           </p>
         )}

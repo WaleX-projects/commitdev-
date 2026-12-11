@@ -157,6 +157,20 @@ describe('Server HTTP API', () => {
     expect(spec.paths['/webhooks/github']).toBeDefined()
   })
 
+  it('serves public CLI configuration without exposing server-only credentials', async () => {
+    const app = createApp({ db: createMockDb() as never })
+
+    const response = await app.request('/get-config')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      config: {
+        serverUrl: 'http://127.0.0.1:8787',
+        supabaseUrl: 'http://127.0.0.1:54321',
+        supabaseAnonKey: 'test-anon-key',
+      },
+    })
+  })
+
   it('resolves a branch ref to a commit SHA when triggering a run without sha_to', async () => {
     const repoId = '00000000-0000-4000-8000-000000000001'
     const resolvedSha = 'a'.repeat(40)
