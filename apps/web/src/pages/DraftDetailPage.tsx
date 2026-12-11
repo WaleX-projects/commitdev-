@@ -1,10 +1,17 @@
-import { AlertTriangle, ArrowLeft, Calendar, RefreshCw, Send, Trash2 } from 'lucide-react'
+import { ArrowLeft, Calendar, RefreshCw, Send, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PlatformBadge } from '../components/PlatformBadge.tsx'
-import { CharacterCounter, ErrorState, SkeletonRows, StatusPill } from '../components/Shared.tsx'
+import {
+  CharacterCounter,
+  ErrorNotice,
+  ErrorState,
+  SkeletonRows,
+  StatusPill,
+} from '../components/Shared.tsx'
 import { ApiClientError, api, type DraftRecord } from '../lib/api.ts'
 import { useAuth } from '../lib/auth.tsx'
+import { getErrorMessage } from '../lib/errors.ts'
 import { supabase } from '../lib/supabase.ts'
 
 export default function DraftDetailPage() {
@@ -35,52 +42,57 @@ export default function DraftDetailPage() {
   const saveTimer = useRef<number | null>(null)
 
   const loadDraft = useCallback(async () => {
-    if (!id || !user) return
+    if (!id || !user) {
+      setLoading(false)
+      return
+    }
     setError(null)
-    const { data, error: queryError } = await supabase
-      .from('drafts')
-      .select('*')
-      .eq('id', id)
-      .eq('user_id', user.id)
-      .maybeSingle()
-    if (queryError) {
-      setError(queryError.message)
+    try {
+      const { data, error: queryError } = await supabase
+        .from('drafts')
+        .select('*')
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .maybeSingle()
+      if (queryError) throw queryError
+      if (!data) {
+        setDraft(null)
+        return
+      }
+      const record = data as unknown as DraftRecord
+      setDraft(record)
+      setContent(record.final_content)
+      setTitle(record.title ?? '')
+      setScheduled(record.scheduled_at ? record.scheduled_at.slice(0, 16) : '')
+      const [runRes, eventRes, questionRes, mediaRes] = await Promise.all([
+        supabase
+          .from('agent_runs')
+          .select('sha_to, commit_messages, repos(full_name)')
+          .eq('id', record.run_id)
+          .maybeSingle(),
+        supabase
+          .from('agent_run_events')
+          .select('id, kind, message')
+          .eq('run_id', record.run_id)
+          .order('id', { ascending: false })
+          .limit(20),
+        supabase
+          .from('agent_questions')
+          .select('id, question, answer, status')
+          .eq('run_id', record.run_id),
+        supabase.from('media').select('id, storage_path, type').eq('draft_id', record.id),
+      ])
+      const relatedError = runRes.error ?? eventRes.error ?? questionRes.error ?? mediaRes.error
+      if (relatedError) throw relatedError
+      setRun((runRes.data as unknown as typeof run) ?? null)
+      setEvents((eventRes.data as unknown as typeof events) ?? [])
+      setQuestions((questionRes.data as unknown as typeof questions) ?? [])
+      setMedia((mediaRes.data as unknown as typeof media) ?? [])
+    } catch (error) {
+      setError(getErrorMessage(error, 'Could not load this draft.'))
+    } finally {
       setLoading(false)
-      return
     }
-    if (!data) {
-      setDraft(null)
-      setLoading(false)
-      return
-    }
-    const record = data as unknown as DraftRecord
-    setDraft(record)
-    setContent(record.final_content)
-    setTitle(record.title ?? '')
-    setScheduled(record.scheduled_at ? record.scheduled_at.slice(0, 16) : '')
-    const [runRes, eventRes, questionRes, mediaRes] = await Promise.all([
-      supabase
-        .from('agent_runs')
-        .select('sha_to, commit_messages, repos(full_name)')
-        .eq('id', record.run_id)
-        .maybeSingle(),
-      supabase
-        .from('agent_run_events')
-        .select('id, kind, message')
-        .eq('run_id', record.run_id)
-        .order('id', { ascending: false })
-        .limit(20),
-      supabase
-        .from('agent_questions')
-        .select('id, question, answer, status')
-        .eq('run_id', record.run_id),
-      supabase.from('media').select('id, storage_path, type').eq('draft_id', record.id),
-    ])
-    setRun((runRes.data as unknown as typeof run) ?? null)
-    setEvents((eventRes.data as unknown as typeof events) ?? [])
-    setQuestions((questionRes.data as unknown as typeof questions) ?? [])
-    setMedia((mediaRes.data as unknown as typeof media) ?? [])
-    setLoading(false)
   }, [id, user])
 
   useEffect(() => {
@@ -100,16 +112,23 @@ export default function DraftDetailPage() {
   }, [id, loadDraft])
 
   useEffect(() => {
-    if (!draft || draft.status !== 'draft') return
+    if (draft?.status !== 'draft') return
     if (content === draft.final_content && title === (draft.title ?? '')) return
     setSaveState('Saving...')
     if (saveTimer.current) window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(async () => {
-      const { error: saveError } = await supabase
-        .from('drafts')
-        .update({ final_content: content, title: title || null })
-        .eq('id', draft.id)
-      setSaveState(saveError ? 'Save error' : 'Saved')
+      try {
+        const { error: saveError } = await supabase
+          .from('drafts')
+          .update({ final_content: content, title: title || null })
+          .eq('id', draft.id)
+        if (saveError) throw saveError
+        setActionError(null)
+        setSaveState('Saved')
+      } catch (error) {
+        setActionError(getErrorMessage(error, 'Could not save your edits.'))
+        setSaveState('Save error')
+      }
     }, 800)
     return () => {
       if (saveTimer.current) window.clearTimeout(saveTimer.current)
@@ -121,15 +140,27 @@ export default function DraftDetailPage() {
     setBusy(true)
     setActionError(null)
     try {
-      if (scheduled)
-        await supabase
+      if (content !== draft.final_content || title !== (draft.title ?? '')) {
+        const { error: editError } = await supabase
           .from('drafts')
-          .update({ scheduled_at: new Date(scheduled).toISOString() })
+          .update({ final_content: content, title: title || null })
           .eq('id', draft.id)
+        if (editError) throw editError
+      }
+      if (scheduled) {
+        const scheduleDate = new Date(scheduled)
+        if (Number.isNaN(scheduleDate.getTime())) throw new Error('Choose a valid schedule time.')
+        const { error } = await supabase
+          .from('drafts')
+          .update({ scheduled_at: scheduleDate.toISOString() })
+          .eq('id', draft.id)
+        if (error) throw error
+      }
+      setSaveState('Saved')
       await api.approveDraft(draft.id)
       await loadDraft()
     } catch (err) {
-      setActionError(err instanceof ApiClientError ? err.message : String(err))
+      setActionError(err instanceof ApiClientError ? err.message : getErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -143,7 +174,7 @@ export default function DraftDetailPage() {
       await api.regenerateDraft(draft.id, redoNote)
       await loadDraft()
     } catch (err) {
-      setActionError(err instanceof ApiClientError ? err.message : String(err))
+      setActionError(err instanceof ApiClientError ? err.message : getErrorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -153,9 +184,18 @@ export default function DraftDetailPage() {
     if (!draft) return
     setBusy(true)
     setActionError(null)
-    await supabase.from('drafts').update({ status: 'rejected' }).eq('id', draft.id)
-    await loadDraft()
-    setBusy(false)
+    try {
+      const { error: rejectError } = await supabase
+        .from('drafts')
+        .update({ status: 'rejected' })
+        .eq('id', draft.id)
+      if (rejectError) throw rejectError
+      await loadDraft()
+    } catch (error) {
+      setActionError(getErrorMessage(error, 'Could not reject this draft.'))
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (loading)
@@ -215,12 +255,8 @@ export default function DraftDetailPage() {
       </header>
 
       {actionError && (
-        <div
-          className="mb-4 flex items-start gap-2 rounded-xl border border-[color-mix(in_srgb,var(--destructive)_30%,transparent)] bg-[color-mix(in_srgb,var(--destructive)_10%,transparent)] p-3 text-sm text-[var(--destructive)]"
-          role="alert"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          {actionError}
+        <div className="mb-4">
+          <ErrorNotice message={actionError} onDismiss={() => setActionError(null)} />
         </div>
       )}
       {draft.error && (
@@ -236,6 +272,7 @@ export default function DraftDetailPage() {
         {(['Editor', 'Preview'] as const).map((tab) => (
           <button
             key={tab}
+            type="button"
             role="tab"
             aria-selected={mobileTab === tab}
             onClick={() => setMobileTab(tab)}
@@ -305,8 +342,8 @@ export default function DraftDetailPage() {
                 content
                   .split(/\n---\n/)
                   .filter(Boolean)
-                  .map((post, i) => (
-                    <p key={i} className="mt-3 whitespace-pre-wrap text-sm leading-6">
+                  .map((post) => (
+                    <p key={post} className="mt-3 whitespace-pre-wrap text-sm leading-6">
                       {post}
                     </p>
                   ))
@@ -323,9 +360,9 @@ export default function DraftDetailPage() {
           <h2 className="text-sm font-semibold">Context</h2>
           <div className="mt-3 space-y-3">
             {run?.commit_messages && (run.commit_messages as unknown[]).length > 0 ? (
-              (run.commit_messages as string[]).map((message, i) => (
+              (run.commit_messages as string[]).map((message) => (
                 <p
-                  key={i}
+                  key={message}
                   className="rounded-lg border border-[var(--border)] px-3 py-2 font-mono text-xs"
                 >
                   {message}

@@ -1,11 +1,13 @@
 import { CheckCircle2, Github, Terminal } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { ErrorNotice } from '../components/Shared.tsx'
 import { ApiClientError, api } from '../lib/api.ts'
 import { useAuth } from '../lib/auth.tsx'
+import { getErrorMessage } from '../lib/errors.ts'
 
 export function DevicePage() {
-  const { session, loading, signInWithGitHub } = useAuth()
+  const { session, loading, authError, clearAuthError, signInWithGitHub } = useAuth()
   const [searchParams] = useSearchParams()
   const [code, setCode] = useState((searchParams.get('code') ?? '').toUpperCase())
   const [approved, setApproved] = useState(false)
@@ -21,7 +23,7 @@ export function DevicePage() {
       await api.approveDeviceCode(code.trim().toUpperCase(), session.refresh_token)
       setApproved(true)
     } catch (error) {
-      setErr(error instanceof ApiClientError ? error.message : String(error))
+      setErr(error instanceof ApiClientError ? error.message : getErrorMessage(error))
     } finally {
       setBusy(false)
     }
@@ -49,16 +51,20 @@ export function DevicePage() {
             <span>CLI authorized. You can close this tab and return to your terminal.</span>
           </div>
         ) : !loading && !session ? (
-          <button
-            type="button"
-            onClick={() => void signInWithGitHub(window.location.href)}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
-          >
-            <Github className="h-4 w-4" />
-            Sign in with GitHub to continue
-          </button>
+          <>
+            {authError && <ErrorNotice message={authError} onDismiss={clearAuthError} />}
+            <button
+              type="button"
+              onClick={() => void signInWithGitHub(window.location.href)}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
+            >
+              <Github className="h-4 w-4" />
+              Sign in with GitHub to continue
+            </button>
+          </>
         ) : (
           <form onSubmit={(e) => void handleApprove(e)} className="space-y-4">
+            {authError && <ErrorNotice message={authError} onDismiss={clearAuthError} />}
             <input
               type="text"
               value={code}
@@ -68,11 +74,7 @@ export function DevicePage() {
               placeholder="ABCD1234"
               className="w-full rounded-lg border border-zinc-800 bg-[#18181b] px-4 py-3 text-center font-mono text-xl tracking-[0.25em] text-emerald-300 uppercase focus:border-emerald-500 focus:outline-none"
             />
-            {err && (
-              <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-                {err}
-              </div>
-            )}
+            {err && <ErrorNotice message={err} onDismiss={() => setErr(null)} />}
             <button
               type="submit"
               disabled={busy || code.trim().length < 6}

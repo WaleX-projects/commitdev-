@@ -1168,8 +1168,9 @@ export function createApp(deps: AppDependencies = {}) {
 
 
   app.get('/get-config', (c) => {
+    const SERVER_PUBLIC_URL = "https://server-silent-sun-1695.fly.dev";
     const config = {
-      serverUrl: env.SERVER_PUBLIC_URL,
+      serverUrl: SERVER_PUBLIC_URL,
       supabaseUrl: env.SUPABASE_URL,
       supabaseAnonKey: env.SUPABASE_ANON_KEY,
     } as const

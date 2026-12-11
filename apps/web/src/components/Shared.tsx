@@ -1,5 +1,6 @@
-import { AlertTriangle, Check, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Check, ClipboardCheck, RefreshCw, X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useState } from 'react'
 
 export function PageHeader({
   title,
@@ -98,12 +99,53 @@ export function ErrorState({ message, retry }: { message: string; retry: () => v
   )
 }
 
+export function ErrorNotice({
+  message,
+  onDismiss,
+  onRetry,
+}: {
+  message: string
+  onDismiss?: () => void
+  onRetry?: () => void
+}) {
+  return (
+    <div
+      className="flex items-start gap-3 rounded-xl border border-[color-mix(in_srgb,var(--destructive)_30%,transparent)] bg-[color-mix(in_srgb,var(--destructive)_10%,transparent)] px-4 py-3 text-sm text-[var(--destructive)]"
+      role="alert"
+      aria-live="assertive"
+    >
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+      <p className="min-w-0 flex-1 leading-6">{message}</p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs text-[var(--foreground)] hover:bg-[var(--surface)]"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Retry
+        </button>
+      )}
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss error"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-[color-mix(in_srgb,var(--destructive)_12%,transparent)]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function SkeletonRows({ count = 3 }: { count?: number }) {
   return (
-    <div className="space-y-3" aria-label="Loading">
-      {Array.from({ length: count }, (_, i) => (
+    <div className="space-y-3" role="status" aria-label="Loading content" aria-live="polite">
+      {Array.from({ length: count }, (_, index) => `loading-row-${index}`).map((key) => (
         <div
-          key={i}
+          key={key}
           className="h-24 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]"
         />
       ))}
@@ -112,18 +154,35 @@ export function SkeletonRows({ count = 3 }: { count?: number }) {
 }
 
 export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
   async function copy() {
-    await navigator.clipboard.writeText(value)
+    setError(null)
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setError('Clipboard access is unavailable. Select and copy the command instead.')
+    }
   }
   return (
-    <button
-      type="button"
-      onClick={() => void copy()}
-      className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-xs text-[var(--muted-foreground)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
-    >
-      <Check className="h-4 w-4" />
-      {label}
-    </button>
+    <div>
+      <button
+        type="button"
+        onClick={() => void copy()}
+        className="inline-flex h-11 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-xs text-[var(--muted-foreground)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
+      >
+        {copied ? <ClipboardCheck className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+        {copied ? 'Copied' : label}
+      </button>
+      {error && (
+        <p className="mt-2 text-xs text-[var(--warning)]" role="status">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 

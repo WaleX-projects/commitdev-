@@ -14,6 +14,22 @@ export class ApiClientError extends Error {
   }
 }
 
+function readApiError(value: unknown): ApiError | null {
+  if (!value || typeof value !== 'object' || !('error' in value)) return null
+  const error = value.error
+  if (
+    !error ||
+    typeof error !== 'object' ||
+    !('code' in error) ||
+    !('message' in error) ||
+    typeof error.code !== 'string' ||
+    typeof error.message !== 'string'
+  ) {
+    return null
+  }
+  return { error: { code: error.code, message: error.message } }
+}
+
 async function request<T>(
   path: string,
   opts: { method?: string; body?: unknown; auth?: boolean } = {},
@@ -23,7 +39,20 @@ async function request<T>(
     headers['Content-Type'] = 'application/json'
   }
   if (opts.auth !== false) {
-    const { data } = await supabase.auth.getSession()
+    let sessionResult: Awaited<ReturnType<typeof supabase.auth.getSession>>
+    try {
+      sessionResult = await supabase.auth.getSession()
+    } catch {
+      throw new ApiClientError('AUTH_UNAVAILABLE', 'Could not check your sign-in status.', 0)
+    }
+    if (sessionResult.error) {
+      throw new ApiClientError(
+        'AUTH_UNAVAILABLE',
+        `Could not check your sign-in status: ${sessionResult.error.message}`,
+        0,
+      )
+    }
+    const { data } = sessionResult
     const token = data.session?.access_token
     if (!token) {
       throw new ApiClientError('UNAUTHORIZED', 'Not signed in', 401)
@@ -31,15 +60,37 @@ async function request<T>(
     headers.Authorization = `Bearer ${token}`
   }
 
-  const res = await fetch(`${SERVER_URL}${path}`, {
-    method: opts.method ?? 'GET',
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  })
+  let res: Response
+  try {
+    res = await fetch(`${SERVER_URL}${path}`, {
+      method: opts.method ?? 'GET',
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: AbortSignal.timeout(15_000),
+    })
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
+    throw new ApiClientError(
+      timedOut ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR',
+      timedOut
+        ? 'The request timed out. Please try again.'
+        : 'Could not reach the server. Check your connection and try again.',
+      0,
+    )
+  }
 
-  const json = (await res.json().catch(() => null)) as T | ApiError | null
+  let payload: unknown = null
+  try {
+    const text = await res.text()
+    if (text.trim()) payload = JSON.parse(text)
+  } catch {
+    if (res.ok) {
+      throw new ApiClientError('INVALID_RESPONSE', 'The server returned invalid JSON.', res.status)
+    }
+  }
+
   if (!res.ok) {
-    const errBody = json as ApiError | null
+    const errBody = readApiError(payload)
     throw new ApiClientError(
       errBody?.error?.code ?? 'SERVER_ERROR',
       errBody?.error?.message ?? `Request failed (${res.status})`,
@@ -47,7 +98,15 @@ async function request<T>(
     )
   }
 
-  return json as T
+  if (payload === null) {
+    throw new ApiClientError(
+      'EMPTY_RESPONSE',
+      'The server returned an empty response. Please try again.',
+      res.status,
+    )
+  }
+
+  return payload as T
 }
 
 export interface GitHubRepoItem {

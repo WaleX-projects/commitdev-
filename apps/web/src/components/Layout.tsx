@@ -9,11 +9,12 @@ import {
   Plug,
   Settings,
   Terminal,
-  X,
 } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth.tsx'
+import { Modal } from './Modal.tsx'
+import { ErrorNotice } from './Shared.tsx'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Inbox', icon: Inbox, end: true },
@@ -25,7 +26,7 @@ const NAV_ITEMS = [
 ]
 
 export function Layout({ children }: { children?: React.ReactNode }) {
-  const { profile, user, signOut } = useAuth()
+  const { profile, user, signOut, authError, clearAuthError } = useAuth()
   const [moreOpen, setMoreOpen] = useState(false)
   const location = useLocation()
 
@@ -160,6 +161,12 @@ export function Layout({ children }: { children?: React.ReactNode }) {
         </div>
       </main>
 
+      {authError && (
+        <div className="fixed inset-x-4 top-[calc(60px+env(safe-area-inset-top))] z-[70] mx-auto max-w-xl shadow-xl">
+          <ErrorNotice message={authError} onDismiss={clearAuthError} />
+        </div>
+      )}
+
       <nav
         className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(56px+env(safe-area-inset-bottom))] items-start justify-around border-t border-[var(--border)] bg-[var(--surface)] px-1 pt-1 pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Mobile navigation"
@@ -197,53 +204,43 @@ export function Layout({ children }: { children?: React.ReactNode }) {
       </nav>
 
       {moreOpen && (
-        <div
-          className="fixed inset-0 z-50 md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="More"
+        <Modal
+          title="More"
+          description="Manage your account and tools."
+          onClose={() => setMoreOpen(false)}
         >
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/70"
-            aria-label="Close menu"
-            onClick={() => setMoreOpen(false)}
-          />
-          <div className="bottom-sheet">
-            <div className="drag-handle" />
-            <div className="space-y-1">
-              <NavLink
-                to="/settings"
-                onClick={() => setMoreOpen(false)}
-                className="flex h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-[var(--surface-raised)]"
-              >
-                <Settings className="h-5 w-5" />
-                Settings
-              </NavLink>
-              <NavLink
-                to="/download"
-                onClick={() => setMoreOpen(false)}
-                className="flex h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-[var(--surface-raised)]"
-              >
-                <Download className="h-5 w-5" />
-                CLI
-              </NavLink>
-              <div className="mt-2 border-t border-[var(--border)] pt-2">
-                <div className="px-3 py-2 text-sm text-[var(--muted-foreground)]">
-                  {profile?.github_login ?? user?.email ?? 'Developer'}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void signOut()}
-                  className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-sm text-[var(--destructive)]"
-                >
-                  <LogOut className="h-5 w-5" />
-                  Sign out
-                </button>
+          <div className="space-y-1">
+            <NavLink
+              to="/settings"
+              onClick={() => setMoreOpen(false)}
+              className="flex h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-[var(--surface-raised)]"
+            >
+              <Settings className="h-5 w-5" />
+              Settings
+            </NavLink>
+            <NavLink
+              to="/download"
+              onClick={() => setMoreOpen(false)}
+              className="flex h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-[var(--surface-raised)]"
+            >
+              <Download className="h-5 w-5" />
+              CLI
+            </NavLink>
+            <div className="mt-2 border-t border-[var(--border)] pt-2">
+              <div className="px-3 py-2 text-sm text-[var(--muted-foreground)]">
+                {profile?.github_login ?? user?.email ?? 'Developer'}
               </div>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-sm text-[var(--destructive)]"
+              >
+                <LogOut className="h-5 w-5" />
+                Sign out
+              </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

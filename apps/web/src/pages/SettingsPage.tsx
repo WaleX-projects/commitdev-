@@ -1,8 +1,9 @@
 import { PLATFORMS, type Platform } from '@commitdev/shared'
-import { Check } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { PageHeader } from '../components/Shared.tsx'
+import { ErrorNotice, PageHeader } from '../components/Shared.tsx'
 import { useAuth } from '../lib/auth.tsx'
+import { getErrorMessage } from '../lib/errors.ts'
 import { supabase } from '../lib/supabase.ts'
 
 export function SettingsPage() {
@@ -12,6 +13,8 @@ export function SettingsPage() {
   const [styleSummary, setStyleSummary] = useState('')
   const [examples, setExamples] = useState<string[]>([])
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (profile) {
@@ -22,17 +25,26 @@ export function SettingsPage() {
 
   useEffect(() => {
     if (!user) return
-    void supabase
-      .from('style_profile')
-      .select('summary, examples')
-      .eq('user_id', user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) {
+    let active = true
+    void (async () => {
+      try {
+        const { data, error: queryError } = await supabase
+          .from('style_profile')
+          .select('summary, examples')
+          .eq('user_id', user.id)
+          .maybeSingle()
+        if (queryError) throw queryError
+        if (active && data) {
           setStyleSummary(String(data.summary ?? ''))
           setExamples(Array.isArray(data.examples) ? (data.examples as string[]) : [])
         }
-      })
+      } catch (queryError) {
+        if (active) setError(getErrorMessage(queryError, 'Could not load writing style settings.'))
+      }
+    })()
+    return () => {
+      active = false
+    }
   }, [user])
 
   function togglePlatform(pl: Platform) {
@@ -45,15 +57,25 @@ export function SettingsPage() {
     e.preventDefault()
     if (!user) return
     setSaved(false)
-    await Promise.all([
-      supabase
-        .from('profiles')
-        .update({ default_platforms: defaultPlatforms, auto_publish: autoPublish })
-        .eq('id', user.id),
-      supabase.from('style_profile').update({ summary: styleSummary }).eq('user_id', user.id),
-    ])
-    await refreshProfile()
-    setSaved(true)
+    setError(null)
+    setSaving(true)
+    try {
+      const [profileResult, styleResult] = await Promise.all([
+        supabase
+          .from('profiles')
+          .update({ default_platforms: defaultPlatforms, auto_publish: autoPublish })
+          .eq('id', user.id),
+        supabase.from('style_profile').update({ summary: styleSummary }).eq('user_id', user.id),
+      ])
+      if (profileResult.error) throw profileResult.error
+      if (styleResult.error) throw styleResult.error
+      await refreshProfile()
+      setSaved(true)
+    } catch (error) {
+      setError(getErrorMessage(error, 'Could not save your settings.'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -62,6 +84,7 @@ export function SettingsPage() {
         title="Settings"
         subtitle="Defaults, auto-publish rules, and your learned writing style profile."
       />
+      {error && <ErrorNotice message={error} onDismiss={() => setError(null)} />}
 
       <section className="space-y-4 rounded-xl border border-zinc-800 bg-[#111114] p-5">
         <div>
@@ -77,7 +100,10 @@ export function SettingsPage() {
                 <button
                   key={pl}
                   type="button"
-                  onClick={() => togglePlatform(pl)}
+                  onClick={() => {
+                    setSaved(false)
+                    togglePlatform(pl)
+                  }}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-medium capitalize ${
                     active
                       ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
@@ -95,7 +121,10 @@ export function SettingsPage() {
           <input
             type="checkbox"
             checked={autoPublish}
-            onChange={(e) => setAutoPublish(e.target.checked)}
+            onChange={(e) => {
+              setSaved(false)
+              setAutoPublish(e.target.checked)
+            }}
             className="mt-1 accent-emerald-500"
           />
           <div>
@@ -120,7 +149,10 @@ export function SettingsPage() {
         <textarea
           rows={4}
           value={styleSummary}
-          onChange={(e) => setStyleSummary(e.target.value)}
+          onChange={(e) => {
+            setSaved(false)
+            setStyleSummary(e.target.value)
+          }}
           placeholder="Describe your preferred voice, tone, formatting, and phrases to avoid..."
           className="w-full rounded-lg border border-zinc-800 bg-[#18181b] p-3 text-sm text-zinc-100"
         />
@@ -134,9 +166,11 @@ export function SettingsPage() {
       <div className="flex items-center gap-3">
         <button
           type="submit"
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
+          disabled={saving}
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
         >
-          Save Settings
+          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+          {saving ? 'Saving…' : 'Save Settings'}
         </button>
         {saved && (
           <span className="inline-flex items-center gap-1 text-xs text-emerald-400">

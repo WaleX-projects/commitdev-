@@ -1,14 +1,7 @@
-import {
-  ArrowRight,
-  Check,
-  ChevronDown,
-  Copy,
-  Github,
-  Menu,
-  ShieldCheck,
-  Terminal,
-} from 'lucide-react'
+import { ChevronDown, Copy, Github, Menu, ShieldCheck, Terminal } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Modal } from '../components/Modal.tsx'
+import { ErrorNotice } from '../components/Shared.tsx'
 import { useAuth } from '../lib/auth.tsx'
 
 const FAQ = [
@@ -32,10 +25,11 @@ const FAQ = [
 ] as const
 
 export default function LandingPage() {
-  const { signInWithGitHub } = useAuth()
+  const { signInWithGitHub, authError, clearAuthError } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const [platform, setPlatform] = useState<'X' | 'LinkedIn' | 'Dev.to'>('LinkedIn')
   const [answer, setAnswer] = useState<'yes' | 'no' | 'skip'>('yes')
+  const [copyFeedback, setCopyFeedback] = useState<{ message: string; error: boolean } | null>(null)
 
   useEffect(() => {
     document.title = 'CommitDev: turn commits into posts'
@@ -46,7 +40,9 @@ export default function LandingPage() {
         }),
       { threshold: 0.15 },
     )
-    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el))
+    document.querySelectorAll('.reveal').forEach((el) => {
+      observer.observe(el)
+    })
     return () => observer.disconnect()
   }, [])
 
@@ -59,8 +55,30 @@ export default function LandingPage() {
     document.getElementById('install')?.scrollIntoView({ behavior: 'smooth' })
   }
 
+  function navigateSection(sectionId: string) {
+    setMenuOpen(false)
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  async function copyCommand(value: string) {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopyFeedback({ message: 'Copied to clipboard.', error: false })
+    } catch {
+      setCopyFeedback({
+        message: 'Clipboard access is unavailable. Select and copy the command instead.',
+        error: true,
+      })
+    }
+  }
+
   return (
     <div className="min-h-dvh overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
+      {authError && (
+        <div className="fixed inset-x-4 top-4 z-[70] mx-auto max-w-xl shadow-xl">
+          <ErrorNotice message={authError} onDismiss={clearAuthError} />
+        </div>
+      )}
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--background)_92%,transparent)] backdrop-blur">
         <nav
           className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-4 sm:px-6"
@@ -118,33 +136,41 @@ export default function LandingPage() {
       </header>
 
       {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/70"
-            aria-label="Close menu"
-            onClick={() => setMenuOpen(false)}
-          />
-          <div className="bottom-sheet">
-            <div className="drag-handle" />
-            <a onClick={() => setMenuOpen(false)} href="#how" className="block py-3">
-              How it works
-            </a>
-            <a onClick={() => setMenuOpen(false)} href="#trust" className="block py-3">
-              Trust
-            </a>
-            <a onClick={() => setMenuOpen(false)} href="#install" className="block py-3">
-              Install
-            </a>
+        <Modal title="Menu" description="Explore CommitDev." onClose={() => setMenuOpen(false)}>
+          <div className="space-y-1">
             <button
               type="button"
-              onClick={() => void signInWithGitHub()}
-              className="mt-2 h-12 w-full rounded-lg bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]"
+              onClick={() => navigateSection('how')}
+              className="block w-full rounded-lg px-3 py-3 text-left hover:bg-[var(--surface)]"
+            >
+              How it works
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateSection('trust')}
+              className="block w-full rounded-lg px-3 py-3 text-left hover:bg-[var(--surface)]"
+            >
+              Trust
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateSection('install')}
+              className="block w-full rounded-lg px-3 py-3 text-left hover:bg-[var(--surface)]"
+            >
+              Install
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false)
+                void signInWithGitHub()
+              }}
+              className="mt-2 h-12 w-full rounded-lg bg-[var(--primary)] font-semibold text-[var(--primary-foreground)] hover:brightness-110"
             >
               Continue with GitHub
             </button>
           </div>
-        </div>
+        </Modal>
       )}
 
       <main>
@@ -303,16 +329,13 @@ export default function LandingPage() {
             <h2 className="text-3xl font-semibold sm:text-4xl">It asks before it guesses.</h2>
             <div className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left">
               <p className="font-mono text-sm">commitdev: Did this fix a bug users reported?</p>
-              <div
-                role="radiogroup"
-                aria-label="Sample answer"
-                className="mt-4 flex flex-col gap-2 sm:flex-row"
-              >
+              <fieldset className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <legend className="sr-only">Sample answer</legend>
                 {(['yes', 'no', 'skip'] as const).map((key) => (
                   <button
                     key={key}
-                    role="radio"
-                    aria-checked={answer === key}
+                    type="button"
+                    aria-pressed={answer === key}
                     onClick={() => setAnswer(key)}
                     className={`h-11 rounded-lg border px-3 text-left text-sm ${answer === key ? 'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--accent)]' : 'border-[var(--border)]'}`}
                   >
@@ -323,7 +346,7 @@ export default function LandingPage() {
                         : 'Skip'}
                   </button>
                 ))}
-              </div>
+              </fieldset>
             </div>
             <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5 text-left">
               <span className="text-xs text-[var(--warning)]">Sample</span>
@@ -350,6 +373,7 @@ export default function LandingPage() {
               {(['X', 'LinkedIn', 'Dev.to'] as const).map((p) => (
                 <button
                   key={p}
+                  type="button"
                   role="tab"
                   aria-selected={platform === p}
                   onClick={() => setPlatform(p)}
@@ -434,6 +458,16 @@ export default function LandingPage() {
           <h2 className="reveal text-center text-3xl font-semibold sm:text-4xl">
             Two minutes to set up.
           </h2>
+          {copyFeedback?.error && (
+            <div className="mx-auto mt-4 max-w-xl">
+              <ErrorNotice message={copyFeedback.message} onDismiss={() => setCopyFeedback(null)} />
+            </div>
+          )}
+          {copyFeedback && !copyFeedback.error && (
+            <p className="mt-3 text-center text-sm text-[var(--success)]" role="status">
+              {copyFeedback.message}
+            </p>
+          )}
           <div className="mt-8 grid gap-4 lg:grid-cols-2">
             <div className="app-card p-4 sm:p-5">
               {(
@@ -453,7 +487,7 @@ export default function LandingPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => void navigator.clipboard.writeText(cmd)}
+                    onClick={() => void copyCommand(cmd)}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)]"
                     aria-label={`Copy ${cmd}`}
                   >
@@ -466,7 +500,7 @@ export default function LandingPage() {
               <p className="mb-2 text-xs text-[var(--muted-foreground)]">macOS / Linux</p>
               <button
                 type="button"
-                onClick={() => void navigator.clipboard.writeText(macLinux)}
+                onClick={() => void copyCommand(macLinux)}
                 className="flex h-12 w-full items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-left font-mono text-xs"
               >
                 <span className="truncate">{macLinux}</span>
@@ -475,7 +509,7 @@ export default function LandingPage() {
               <p className="mb-2 mt-4 text-xs text-[var(--muted-foreground)]">Windows</p>
               <button
                 type="button"
-                onClick={() => void navigator.clipboard.writeText(windows)}
+                onClick={() => void copyCommand(windows)}
                 className="flex h-12 w-full items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-left font-mono text-xs"
               >
                 <span className="truncate">{windows}</span>

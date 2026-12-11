@@ -1,7 +1,8 @@
 import { Download, Terminal } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { CopyButton, PageHeader } from '../components/Shared.tsx'
+import { CopyButton, ErrorNotice, PageHeader } from '../components/Shared.tsx'
 import { api } from '../lib/api.ts'
+import { getErrorMessage } from '../lib/errors.ts'
 
 export function DownloadPage() {
   const macLinuxCommand =
@@ -12,12 +13,25 @@ export function DownloadPage() {
     version: string
     downloads: Record<string, string>
   } | null>(null)
+  const [latestError, setLatestError] = useState<string | null>(null)
+  const [loadingLatest, setLoadingLatest] = useState(true)
 
   useEffect(() => {
+    let active = true
     void api
       .getCliLatest()
-      .then(setLatest)
-      .catch(() => setLatest(null))
+      .then((result) => {
+        if (active) setLatest(result)
+      })
+      .catch((error: unknown) => {
+        if (active) setLatestError(getErrorMessage(error, 'Could not load CLI release downloads.'))
+      })
+      .finally(() => {
+        if (active) setLoadingLatest(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   return (
@@ -26,6 +40,7 @@ export function DownloadPage() {
         title="Install CommitDev CLI"
         subtitle="Standalone binary (cdv / commitdev) with no Node or runtime required."
       />
+      {latestError && <ErrorNotice message={latestError} />}
 
       <div className="space-y-4 rounded-xl border border-zinc-800 bg-[#111114] p-5">
         <div>
@@ -52,9 +67,14 @@ export function DownloadPage() {
       <div className="space-y-3 rounded-xl border border-zinc-800 bg-[#111114] p-5">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Terminal className="h-4 w-4 text-emerald-400" />
-          <span>Direct Binaries {latest ? `(v${latest.version})` : ''}</span>
+          <span>
+            Direct Binaries
+            {latest ? ` (v${latest.version})` : ''}
+          </span>
         </div>
-        {latest && Object.keys(latest.downloads).length > 0 ? (
+        {loadingLatest ? (
+          <p className="text-xs text-[var(--muted-foreground)]">Checking for available binaries…</p>
+        ) : latest && Object.keys(latest.downloads).length > 0 ? (
           <div className="grid gap-2 sm:grid-cols-2">
             {Object.entries(latest.downloads).map(([target, url]) => (
               <a
@@ -67,10 +87,10 @@ export function DownloadPage() {
               </a>
             ))}
           </div>
-        ) : (
+        ) : latestError ? null : (
           <p className="text-xs text-zinc-500">
-            Configure <code className="text-zinc-300">CLI_DOWNLOAD_URL</code> on the server to
-            list direct release binaries.
+            Configure <code className="text-zinc-300">CLI_DOWNLOAD_URL</code> on the server to list
+            direct release binaries.
           </p>
         )}
       </div>

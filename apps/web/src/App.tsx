@@ -31,7 +31,15 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function AuthAwareHome() {
   const { session, loading } = useAuth()
-  if (loading) return <div className="min-h-dvh bg-[var(--background)]" aria-label="Loading" />
+  if (loading)
+    return (
+      <div
+        className="min-h-dvh bg-[var(--background)]"
+        role="status"
+        aria-label="Loading application"
+        aria-live="polite"
+      />
+    )
   if (!session) {
     return (
       <Suspense fallback={<div className="min-h-dvh bg-[var(--background)]" />}>

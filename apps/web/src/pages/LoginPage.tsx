@@ -1,9 +1,10 @@
 import { Github, Terminal } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
+import { ErrorNotice } from '../components/Shared.tsx'
 import { useAuth } from '../lib/auth.tsx'
 
 export function LoginPage() {
-  const { session, loading, signInWithGitHub } = useAuth()
+  const { session, loading, authError, clearAuthError, signInWithGitHub } = useAuth()
 
   if (!loading && session) {
     return <Navigate to="/" replace />
@@ -29,6 +30,8 @@ export function LoginPage() {
             Turn your Git pushes into developer posts automatically.
           </p>
         </div>
+
+        {authError && <ErrorNotice message={authError} onDismiss={clearAuthError} />}
 
         <button
           type="button"

@@ -1,9 +1,10 @@
 import type { Platform } from '@commitdev/shared'
 import { ExternalLink } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { PlatformBadge } from '../components/PlatformBadge.tsx'
-import { EmptyState, PageHeader, SkeletonRows } from '../components/Shared.tsx'
+import { EmptyState, ErrorState, PageHeader, SkeletonRows } from '../components/Shared.tsx'
 import { useAuth } from '../lib/auth.tsx'
+import { getErrorMessage } from '../lib/errors.ts'
 import { supabase } from '../lib/supabase.ts'
 
 interface PostRow {
@@ -22,20 +23,32 @@ export function PostsPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [platformFilter, setPlatformFilter] = useState<'all' | Platform>('all')
 
-  useEffect(() => {
-    if (!user) return
-    void supabase
-      .from('posts')
-      .select('id, platform, url, published_at, drafts(title, final_content)')
-      .eq('user_id', user.id)
-      .order('published_at', { ascending: false })
-      .limit(50)
-      .then(({ data, error: queryError }) => {
-        if (queryError) setError(queryError.message)
-        setPosts((data ?? []) as unknown as PostRow[])
-        setLoading(false)
-      })
+  const loadPosts = useCallback(async () => {
+    if (!user) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setError(null)
+    try {
+      const { data, error: queryError } = await supabase
+        .from('posts')
+        .select('id, platform, url, published_at, drafts(title, final_content)')
+        .eq('user_id', user.id)
+        .order('published_at', { ascending: false })
+        .limit(50)
+      if (queryError) throw queryError
+      setPosts((data ?? []) as unknown as PostRow[])
+    } catch (error) {
+      setError(getErrorMessage(error, 'Could not load published posts.'))
+    } finally {
+      setLoading(false)
+    }
   }, [user])
+
+  useEffect(() => {
+    void loadPosts()
+  }, [loadPosts])
 
   return (
     <div className="page-shell-wide space-y-6">
@@ -43,7 +56,8 @@ export function PostsPage() {
         title="Published Posts"
         subtitle="History of posts published through CommitDev."
       />
-      <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Platform filter">
+      <fieldset className="flex gap-2 overflow-x-auto pb-1">
+        <legend className="sr-only">Platform filter</legend>
         {(['all', 'linkedin', 'x', 'devto', 'hashnode'] as const).map((p) => (
           <button
             key={p}
@@ -62,16 +76,12 @@ export function PostsPage() {
                     : 'Hashnode'}
           </button>
         ))}
-      </div>
-      {loading ? (
-        <SkeletonRows count={4} />
-      ) : error ? (
-        <div className="app-card p-4 text-sm text-[var(--destructive)]" role="alert">
-          {error}
-        </div>
-      ) : null}
+      </fieldset>
+      {loading ? <SkeletonRows count={4} /> : null}
+      {!loading && error && <ErrorState message={error} retry={() => void loadPosts()} />}
 
       {!loading &&
+        !error &&
         posts.filter((p) => platformFilter === 'all' || p.platform === platformFilter).length ===
           0 && (
           <EmptyState

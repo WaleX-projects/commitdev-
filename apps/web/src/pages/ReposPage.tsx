@@ -1,8 +1,10 @@
-import { GitBranch, Lock, Pause, Play, Plus, Sparkles } from 'lucide-react'
+import { GitBranch, Loader2, Lock, Pause, Play, Plus, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { EmptyState, PageHeader, SkeletonRows } from '../components/Shared.tsx'
+import { Modal } from '../components/Modal.tsx'
+import { EmptyState, ErrorNotice, PageHeader, SkeletonRows } from '../components/Shared.tsx'
 import { ApiClientError, api, type GitHubRepoItem } from '../lib/api.ts'
 import { useAuth } from '../lib/auth.tsx'
+import { getErrorMessage } from '../lib/errors.ts'
 import { supabase } from '../lib/supabase.ts'
 
 interface RepoRow {
@@ -20,22 +22,32 @@ export function ReposPage() {
   const [repos, setRepos] = useState<RepoRow[]>([])
   const [available, setAvailable] = useState<GitHubRepoItem[]>([])
   const [loadingAvailable, setLoadingAvailable] = useState(false)
-  const [shaInputs, setShaInputs] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [draftRepo, setDraftRepo] = useState<RepoRow | null>(null)
   const [draftSha, setDraftSha] = useState('')
+  const [triggering, setTriggering] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
   const loadRepos = useCallback(async () => {
-    if (!user) return
-    const { data } = await supabase
-      .from('repos')
-      .select('id, github_repo_id, full_name, default_branch, is_private, mode, paused')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-    setRepos((data ?? []) as RepoRow[])
-    setLoading(false)
+    if (!user) {
+      setLoading(false)
+      return
+    }
+    try {
+      const { data, error } = await supabase
+        .from('repos')
+        .select('id, github_repo_id, full_name, default_branch, is_private, mode, paused')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      setRepos((data ?? []) as RepoRow[])
+      setErr(null)
+    } catch (error) {
+      setErr(getErrorMessage(error, 'Could not load repositories.'))
+    } finally {
+      setLoading(false)
+    }
   }, [user])
 
   useEffect(() => {
@@ -50,7 +62,7 @@ export function ReposPage() {
       const linkedIds = new Set(repos.map((r) => r.github_repo_id))
       setAvailable(res.repos.filter((r) => !linkedIds.has(r.github_repo_id)))
     } catch (e) {
-      setErr(e instanceof ApiClientError ? e.message : String(e))
+      setErr(e instanceof ApiClientError ? e.message : getErrorMessage(e))
     } finally {
       setLoadingAvailable(false)
     }
@@ -63,25 +75,41 @@ export function ReposPage() {
       setAvailable((prev) => prev.filter((r) => r.github_repo_id !== githubRepoId))
       await loadRepos()
     } catch (e) {
-      setErr(e instanceof ApiClientError ? e.message : String(e))
+      setErr(e instanceof ApiClientError ? e.message : getErrorMessage(e))
     }
   }
 
   async function handleToggleMode(repo: RepoRow) {
     const nextMode = repo.mode === 'tag' ? 'auto' : 'tag'
-    await supabase.from('repos').update({ mode: nextMode }).eq('id', repo.id)
-    await loadRepos()
+    setErr(null)
+    try {
+      const { error } = await supabase.from('repos').update({ mode: nextMode }).eq('id', repo.id)
+      if (error) throw error
+      await loadRepos()
+    } catch (error) {
+      setErr(getErrorMessage(error, 'Could not update repository mode.'))
+    }
   }
 
   async function handleTogglePaused(repo: RepoRow) {
-    await supabase.from('repos').update({ paused: !repo.paused }).eq('id', repo.id)
-    await loadRepos()
+    setErr(null)
+    try {
+      const { error } = await supabase
+        .from('repos')
+        .update({ paused: !repo.paused })
+        .eq('id', repo.id)
+      if (error) throw error
+      await loadRepos()
+    } catch (error) {
+      setErr(getErrorMessage(error, 'Could not update repository status.'))
+    }
   }
 
   async function handleTriggerRun(repo: RepoRow) {
     const shaTo = draftSha.trim()
     setErr(null)
     setMsg(null)
+    setTriggering(true)
     try {
       const res = await api.triggerRun({
         repo_id: repo.id,
@@ -89,8 +117,11 @@ export function ReposPage() {
         branch: repo.default_branch,
       })
       setMsg(`Queued manual run ${res.run.id.slice(0, 8)} for ${repo.full_name}.`)
+      setDraftRepo(null)
     } catch (e) {
-      setErr(e instanceof ApiClientError ? e.message : String(e))
+      setErr(e instanceof ApiClientError ? e.message : getErrorMessage(e))
+    } finally {
+      setTriggering(false)
     }
   }
 
@@ -114,13 +145,12 @@ export function ReposPage() {
         }
       />
 
-      {err && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
-          {err}
-        </div>
-      )}
+      {err && !draftRepo && <ErrorNotice message={err} onDismiss={() => setErr(null)} />}
       {msg && (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-300">
+        <div
+          className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,transparent)] px-4 py-3 text-sm text-[var(--success)]"
+          role="status"
+        >
           {msg}
         </div>
       )}
@@ -150,7 +180,7 @@ export function ReposPage() {
 
       {loading ? (
         <SkeletonRows />
-      ) : repos.length === 0 ? (
+      ) : repos.length === 0 && !err ? (
         <EmptyState
           icon={<GitBranch className="h-5 w-5" />}
           title="No repositories linked"
@@ -184,55 +214,6 @@ export function ReposPage() {
               <div className="text-xs text-zinc-500">
                 default: <code className="text-zinc-300">{repo.default_branch}</code>
               </div>
-              {draftRepo && (
-                <div
-                  className="fixed inset-0 z-50 flex items-end bg-black/70 md:items-center md:justify-center md:p-4"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Draft a post now"
-                >
-                  <button
-                    type="button"
-                    className="absolute inset-0"
-                    aria-label="Close"
-                    onClick={() => setDraftRepo(null)}
-                  />
-                  <div className="bottom-sheet md:relative md:bottom-auto md:w-full md:max-w-md md:rounded-xl md:border md:p-5">
-                    <div className="drag-handle md:hidden" />
-                    <h2 className="text-base font-semibold">Draft a post now</h2>
-                    <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">
-                      {draftRepo.full_name}
-                    </p>
-                    <label className="mt-4 block text-sm">
-                      Commit SHA <span className="text-[var(--muted-foreground)]">(optional)</span>
-                      <input
-                        value={draftSha}
-                        onChange={(e) => setDraftSha(e.target.value)}
-                        className="mt-2 h-12 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 font-mono text-sm"
-                      />
-                    </label>
-                    <div className="mt-5 grid gap-2 sm:flex sm:justify-end">
-                      <button
-                        type="button"
-                        onClick={() => setDraftRepo(null)}
-                        className="h-12 rounded-lg border border-[var(--border)] px-4 text-sm"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void handleTriggerRun(draftRepo)
-                          setDraftRepo(null)
-                        }}
-                        className="h-12 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
-                      >
-                        Draft a post now
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -260,6 +241,7 @@ export function ReposPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setErr(null)
                   setDraftRepo(repo)
                   setDraftSha('')
                 }}
@@ -272,6 +254,50 @@ export function ReposPage() {
           </div>
         ))}
       </div>
+      {draftRepo && (
+        <Modal
+          title="Draft a post now"
+          description={`Start a manual run for ${draftRepo.full_name}. Leave the commit SHA blank to use the latest commit on ${draftRepo.default_branch}.`}
+          onClose={() => setDraftRepo(null)}
+          closeDisabled={triggering}
+          footer={
+            <>
+              <button
+                type="button"
+                disabled={triggering}
+                onClick={() => setDraftRepo(null)}
+                className="h-11 rounded-lg border border-[var(--border)] px-4 text-sm hover:bg-[var(--surface)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={triggering}
+                onClick={() => void handleTriggerRun(draftRepo)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] hover:brightness-110"
+              >
+                {triggering && <Loader2 className="h-4 w-4 animate-spin" />}
+                {triggering ? 'Starting…' : 'Start draft'}
+              </button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            {err && <ErrorNotice message={err} onDismiss={() => setErr(null)} />}
+            <label className="block text-sm font-medium">
+              Commit SHA
+              <span className="ml-1 font-normal text-[var(--muted-foreground)]">optional</span>
+              <input
+                value={draftSha}
+                onChange={(event) => setDraftSha(event.target.value)}
+                aria-label="Commit SHA (optional)"
+                placeholder="Use the latest commit"
+                className="mt-2 h-12 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-sm placeholder:font-sans placeholder:text-[var(--dim)]"
+              />
+            </label>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

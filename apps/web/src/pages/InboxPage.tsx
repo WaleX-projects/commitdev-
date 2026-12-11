@@ -11,19 +11,19 @@ import {
   Send,
   Sparkles,
   Trash2,
-  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { Modal } from '../components/Modal.tsx'
 import { PlatformBadge } from '../components/PlatformBadge.tsx'
 import {
-  CharacterCounter,
   EmptyState,
-  ErrorState,
+  ErrorNotice,
   PageHeader,
   SkeletonRows,
 } from '../components/Shared.tsx'
 import { ApiClientError, api, type DraftRecord } from '../lib/api.ts'
 import { useAuth } from '../lib/auth.tsx'
+import { getErrorMessage } from '../lib/errors.ts'
 import { supabase } from '../lib/supabase.ts'
 
 interface RunRow {
@@ -79,53 +79,74 @@ export function InboxPage() {
   const [composePolish, setComposePolish] = useState(false)
 
   const loadInbox = useCallback(async () => {
-    if (!user) return
-    const [runsRes, qRes, dRes] = await Promise.all([
-      supabase
-        .from('agent_runs')
-        .select('id, status, sha_to, trigger, repos(full_name)')
-        .eq('user_id', user.id)
-        .in('status', ['queued', 'investigating', 'waiting_for_user', 'drafting'])
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('agent_questions')
-        .select('id, run_id, question, options, allow_free_text')
-        .eq('user_id', user.id)
-        .eq('status', 'pending')
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('drafts')
-        .select('*')
-        .eq('user_id', user.id)
-        .in('status', ['draft', 'failed'])
-        .order('created_at', { ascending: true }),
-    ])
+    if (!user) {
+      setLoading(false)
+      return
+    }
+    try {
+      const [runsRes, qRes, dRes] = await Promise.all([
+        supabase
+          .from('agent_runs')
+          .select('id, status, sha_to, trigger, repos(full_name)')
+          .eq('user_id', user.id)
+          .in('status', ['queued', 'investigating', 'waiting_for_user', 'drafting'])
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('agent_questions')
+          .select('id, run_id, question, options, allow_free_text')
+          .eq('user_id', user.id)
+          .eq('status', 'pending')
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('drafts')
+          .select('*')
+          .eq('user_id', user.id)
+          .in('status', ['draft', 'failed'])
+          .order('created_at', { ascending: true }),
+      ])
+      const initialError = runsRes.error ?? qRes.error ?? dRes.error
+      if (initialError) throw initialError
 
-    const nextRuns = (runsRes.data ?? []) as unknown as RunRow[]
-    const nextDrafts = (dRes.data ?? []) as DraftRecord[]
-    setRuns(nextRuns)
-    setQuestions((qRes.data ?? []) as QuestionRow[])
-    setDrafts(nextDrafts)
+      const nextRuns = (runsRes.data ?? []) as unknown as RunRow[]
+      const nextDrafts = (dRes.data ?? []) as DraftRecord[]
+      const nextQuestions = (qRes.data ?? []) as QuestionRow[]
 
-    const runIds = [...new Set([...nextRuns.map((r) => r.id), ...nextDrafts.map((d) => d.run_id)])]
-    const draftIds = nextDrafts.map((d) => d.id)
+      const runIds = [
+        ...new Set([...nextRuns.map((run) => run.id), ...nextDrafts.map((draft) => draft.run_id)]),
+      ]
+      const draftIds = nextDrafts.map((draft) => draft.id)
 
-    const [evRes, mediaRes] = await Promise.all([
-      runIds.length
-        ? supabase
-            .from('agent_run_events')
-            .select('id, run_id, kind, message')
-            .in('run_id', runIds)
-            .order('id', { ascending: false })
-        : Promise.resolve({ data: [] }),
-      draftIds.length
-        ? supabase.from('media').select('id, draft_id, storage_path, type').in('draft_id', draftIds)
-        : Promise.resolve({ data: [] }),
-    ])
+      const [eventResult, mediaResult] = await Promise.all([
+        runIds.length
+          ? supabase
+              .from('agent_run_events')
+              .select('id, run_id, kind, message')
+              .in('run_id', runIds)
+              .order('id', { ascending: false })
+          : Promise.resolve({ data: [] as EventRow[], error: null }),
+        draftIds.length
+          ? supabase
+              .from('media')
+              .select('id, draft_id, storage_path, type')
+              .in('draft_id', draftIds)
+          : Promise.resolve({ data: [] as MediaRow[], error: null }),
+      ])
+      const relatedError =
+        ('error' in eventResult ? eventResult.error : null) ??
+        ('error' in mediaResult ? mediaResult.error : null)
+      if (relatedError) throw relatedError
 
-    setEvents((evRes.data ?? []) as EventRow[])
-    setMedia((mediaRes.data ?? []) as MediaRow[])
-    setLoading(false)
+      setRuns(nextRuns)
+      setQuestions(nextQuestions)
+      setDrafts(nextDrafts)
+      setEvents((eventResult.data ?? []) as EventRow[])
+      setMedia((mediaResult.data ?? []) as MediaRow[])
+      setErrorMsg(null)
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, 'Could not load your inbox.'))
+    } finally {
+      setLoading(false)
+    }
   }, [user])
 
   useEffect(() => {
@@ -164,11 +185,14 @@ export function InboxPage() {
     setBusyId(qId)
     setErrorMsg(null)
     try {
-      await supabase
+      const { error } = await supabase
         .from('agent_questions')
         .update({ status: 'answered', answer: val, answered_at: new Date().toISOString() })
         .eq('id', qId)
+      if (error) throw error
       await loadInbox()
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, 'Could not save your answer.'))
     } finally {
       setBusyId(null)
     }
@@ -176,9 +200,19 @@ export function InboxPage() {
 
   async function handleSkipQuestion(qId: string) {
     setBusyId(qId)
-    await supabase.from('agent_questions').update({ status: 'skipped' }).eq('id', qId)
-    await loadInbox()
-    setBusyId(null)
+    setErrorMsg(null)
+    try {
+      const { error } = await supabase
+        .from('agent_questions')
+        .update({ status: 'skipped' })
+        .eq('id', qId)
+      if (error) throw error
+      await loadInbox()
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, 'Could not skip this question.'))
+    } finally {
+      setBusyId(null)
+    }
   }
 
   async function handleSaveEdit(draft: DraftRecord) {
@@ -186,16 +220,21 @@ export function InboxPage() {
     if (!edit) return
     setBusyId(draft.id)
     setErrorMsg(null)
-    const { error } = await supabase
-      .from('drafts')
-      .update({
-        final_content: edit.content,
-        title: edit.title || null,
-      })
-      .eq('id', draft.id)
-    if (error) setErrorMsg(error.message)
-    await loadInbox()
-    setBusyId(null)
+    try {
+      const { error } = await supabase
+        .from('drafts')
+        .update({
+          final_content: edit.content,
+          title: edit.title || null,
+        })
+        .eq('id', draft.id)
+      if (error) throw error
+      await loadInbox()
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, 'Could not save this draft.'))
+    } finally {
+      setBusyId(null)
+    }
   }
 
   async function handleApprove(draft: DraftRecord, scheduledAt?: string) {
@@ -204,21 +243,25 @@ export function InboxPage() {
     try {
       const edit = edits[draft.id]
       if (edit && (edit.content !== draft.final_content || edit.title !== (draft.title ?? ''))) {
-        await supabase
+        const { error } = await supabase
           .from('drafts')
           .update({ final_content: edit.content, title: edit.title || null })
           .eq('id', draft.id)
+        if (error) throw error
       }
       if (scheduledAt) {
-        await supabase
+        const scheduleDate = new Date(scheduledAt)
+        if (Number.isNaN(scheduleDate.getTime())) throw new Error('Choose a valid schedule time.')
+        const { error } = await supabase
           .from('drafts')
-          .update({ scheduled_at: new Date(scheduledAt).toISOString() })
+          .update({ scheduled_at: scheduleDate.toISOString() })
           .eq('id', draft.id)
+        if (error) throw error
       }
       await api.approveDraft(draft.id)
       await loadInbox()
     } catch (err) {
-      setErrorMsg(err instanceof ApiClientError ? err.message : String(err))
+      setErrorMsg(err instanceof ApiClientError ? err.message : getErrorMessage(err))
     } finally {
       setBusyId(null)
     }
@@ -231,7 +274,7 @@ export function InboxPage() {
       await api.regenerateDraft(draftId, redoNotes[draftId])
       await loadInbox()
     } catch (err) {
-      setErrorMsg(err instanceof ApiClientError ? err.message : String(err))
+      setErrorMsg(err instanceof ApiClientError ? err.message : getErrorMessage(err))
     } finally {
       setBusyId(null)
     }
@@ -239,9 +282,19 @@ export function InboxPage() {
 
   async function handleReject(draftId: string) {
     setBusyId(draftId)
-    await supabase.from('drafts').update({ status: 'rejected' }).eq('id', draftId)
-    await loadInbox()
-    setBusyId(null)
+    setErrorMsg(null)
+    try {
+      const { error } = await supabase
+        .from('drafts')
+        .update({ status: 'rejected' })
+        .eq('id', draftId)
+      if (error) throw error
+      await loadInbox()
+    } catch (error) {
+      setErrorMsg(getErrorMessage(error, 'Could not skip this draft.'))
+    } finally {
+      setBusyId(null)
+    }
   }
 
   async function handleUploadMedia(draftId: string, file: File) {
@@ -259,10 +312,10 @@ export function InboxPage() {
         headers: { 'Content-Type': file.type },
         body: file,
       })
-      if (!putRes.ok) throw new Error(`Upload failed (${putRes.status})`)
+      if (!putRes.ok) throw new Error(`Media upload failed (${putRes.status}). Please try again.`)
       await loadInbox()
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err))
+      setErrorMsg(getErrorMessage(err, 'Could not upload this file.'))
     } finally {
       setBusyId(null)
     }
@@ -285,7 +338,7 @@ export function InboxPage() {
       setComposeText('')
       await loadInbox()
     } catch (err) {
-      setErrorMsg(err instanceof ApiClientError ? err.message : String(err))
+      setErrorMsg(err instanceof ApiClientError ? err.message : getErrorMessage(err))
     } finally {
       setBusyId(null)
     }
@@ -308,17 +361,12 @@ export function InboxPage() {
         }
       />
 
-      {errorMsg && (
-        <div className="flex items-start justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-          <span>{errorMsg}</span>
-          <button
-            type="button"
-            onClick={() => setErrorMsg(null)}
-            className="text-red-400 hover:text-red-200"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+      {errorMsg && !composeOpen && (
+        <ErrorNotice
+          message={errorMsg}
+          onDismiss={() => setErrorMsg(null)}
+          onRetry={() => void loadInbox()}
+        />
       )}
 
       {runs.length > 0 && (
@@ -426,7 +474,7 @@ export function InboxPage() {
 
         {loading ? (
           <SkeletonRows />
-        ) : !drafts.length && !runs.length && !questions.length ? (
+        ) : !errorMsg && !drafts.length && !runs.length && !questions.length ? (
           <EmptyState
             icon={<Check className="h-5 w-5" />}
             title="All caught up"
@@ -637,87 +685,96 @@ export function InboxPage() {
       </section>
 
       {composeOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <form
-            onSubmit={(e) => void handleCompose(e)}
-            className="w-full max-w-lg space-y-4 rounded-xl border border-zinc-800 bg-[#111114] p-6"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold">Compose Draft</h2>
+        <Modal
+          title="Compose draft"
+          description="Start with rough notes. You can edit the generated draft before publishing."
+          onClose={() => setComposeOpen(false)}
+          closeDisabled={busyId === 'compose'}
+          footer={
+            <>
               <button
                 type="button"
+                disabled={busyId === 'compose'}
                 onClick={() => setComposeOpen(false)}
-                className="text-zinc-400 hover:text-zinc-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex gap-2">
-              {PLATFORMS.map((pl) => (
-                <button
-                  key={pl}
-                  type="button"
-                  onClick={() => setComposePlatform(pl)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-medium capitalize ${
-                    composePlatform === pl
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
-                      : 'border-zinc-800 text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  {pl}
-                </button>
-              ))}
-            </div>
-
-            {(composePlatform === 'devto' || composePlatform === 'hashnode') && (
-              <input
-                type="text"
-                value={composeTitle}
-                onChange={(e) => setComposeTitle(e.target.value)}
-                placeholder="Article title"
-                className="w-full rounded-lg border border-zinc-800 bg-[#18181b] px-3 py-2 text-sm text-zinc-100"
-              />
-            )}
-
-            <textarea
-              rows={6}
-              required
-              value={composeText}
-              onChange={(e) => setComposeText(e.target.value)}
-              placeholder="Write your rough notes or post..."
-              className="w-full rounded-lg border border-zinc-800 bg-[#18181b] p-3 text-sm text-zinc-100"
-            />
-
-            <label className="flex items-center gap-2 text-xs text-zinc-300">
-              <input
-                type="checkbox"
-                checked={composePolish}
-                onChange={(e) => setComposePolish(e.target.checked)}
-                className="accent-emerald-500"
-              />
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-              Polish with AI to match platform rules
-            </label>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setComposeOpen(false)}
-                className="rounded-lg border border-zinc-800 px-3.5 py-2 text-xs text-zinc-300"
+                className="h-11 rounded-lg border border-[var(--border)] px-4 text-sm hover:bg-[var(--surface)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={busyId === 'compose'}
-                className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+                form="compose-draft-form"
+                disabled={busyId === 'compose' || !composeText.trim()}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] hover:brightness-110"
               >
-                Create Draft
+                {busyId === 'compose' && <Loader2 className="h-4 w-4 animate-spin" />}
+                {busyId === 'compose' ? 'Creating draft…' : 'Create draft'}
               </button>
-            </div>
-          </form>
-        </div>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            {errorMsg && <ErrorNotice message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
+            <form
+              id="compose-draft-form"
+              onSubmit={(event) => void handleCompose(event)}
+              className="space-y-4"
+            >
+              <fieldset disabled={busyId === 'compose'} className="space-y-4">
+                <legend className="text-sm font-medium">Publishing platform</legend>
+                <div className="flex flex-wrap gap-2">
+                  {PLATFORMS.map((platform) => (
+                    <button
+                      key={platform}
+                      type="button"
+                      aria-pressed={composePlatform === platform}
+                      onClick={() => setComposePlatform(platform)}
+                      className={`rounded-lg border px-3 py-2 text-xs font-medium capitalize ${
+                        composePlatform === platform
+                          ? 'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-[var(--accent)]'
+                          : 'border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                      }`}
+                    >
+                      {platform}
+                    </button>
+                  ))}
+                </div>
+                {(composePlatform === 'devto' || composePlatform === 'hashnode') && (
+                  <label className="block text-sm font-medium">
+                    Article title
+                    <input
+                      type="text"
+                      value={composeTitle}
+                      onChange={(event) => setComposeTitle(event.target.value)}
+                      placeholder="A clear, specific title"
+                      className="mt-2 h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
+                    />
+                  </label>
+                )}
+                <label className="block text-sm font-medium">
+                  Draft notes
+                  <textarea
+                    rows={6}
+                    required
+                    value={composeText}
+                    onChange={(event) => setComposeText(event.target.value)}
+                    placeholder="Write your rough notes or post..."
+                    className="mt-2 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-sm leading-6"
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
+                  <input
+                    type="checkbox"
+                    checked={composePolish}
+                    onChange={(event) => setComposePolish(event.target.checked)}
+                    className="accent-emerald-500"
+                  />
+                  <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+                  Polish with AI to match platform rules
+                </label>
+              </fieldset>
+            </form>
+          </div>
+        </Modal>
       )}
     </div>
   )
