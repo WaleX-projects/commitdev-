@@ -76,7 +76,7 @@ bun run --filter @commitdev/cli dev -- --help
 
 For normal commands, the CLI fetches the current Supabase URL and public anon key from `GET /get-config` on the server, so server-side changes take effect without reinstalling the CLI. The server URL is the bootstrap address (`SERVER_PUBLIC_URL` in the environment or `serverUrl` in the local config, falling back to the production server). Both `cdv config init` and `cdv config repair` fetch the latest settings from the server and save them locally. If `config.json` is malformed, the broken file is preserved as a timestamped backup before it is recreated. On Linux and macOS, the file is stored at `~/.config/commitdev/config.json`; on Windows, it is stored under `%APPDATA%\commitdev\config.json`. For a malformed session file, run `cdv logout` and then `cdv login`. `cdv uninstall` removes the Git hook and the entire local config directory (including the session and repair backups); run `cdv config init` to recreate it. It does not remove the CLI executable; use `bun unlink --global` for a Bun-linked install.
 
-Build standalone executables for all four targets (`linux-x64`, `darwin-arm64`, `darwin-x64`, `windows-x64`) by pushing a `cli-v*` tag (handled by `.github/workflows/release-cli.yml`), which publishes binaries, `SHA256SUMS`, and `cli-version.json`.
+Build standalone executables for all four targets (`linux-x64`, `darwin-arm64`, `darwin-x64`, `windows-x64`) by pushing a `cli-v*` tag (handled by `.github/workflows/release-cli.yml`), which publishes binaries, `SHA256SUMS`, and `cli-version.json`. Source builds read their version from `apps/cli/package.json`; release binaries embed the version from their `cli-v*` tag.
 
 ## Web app contract
 

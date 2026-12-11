@@ -20,11 +20,12 @@ jobs:
         run: |
           mkdir -p dist-cli/raw
           VERSION="${GITHUB_REF_NAME#cli-v}"
+          export COMMITDEV_CLI_VERSION="$VERSION"
 
-          bun build --compile --minify --target=bun-linux-x64 apps/cli/src/index.ts --outfile dist-cli/raw/cdv-linux-x64
-          bun build --compile --minify --target=bun-darwin-arm64 apps/cli/src/index.ts --outfile dist-cli/raw/cdv-darwin-arm64
-          bun build --compile --minify --target=bun-darwin-x64 apps/cli/src/index.ts --outfile dist-cli/raw/cdv-darwin-x64
-          bun build --compile --minify --target=bun-windows-x64 apps/cli/src/index.ts --outfile dist-cli/raw/cdv-windows-x64.exe
+          bun build --compile --minify --env='COMMITDEV_CLI_VERSION*' --target=bun-linux-x64 apps/cli/src/index.ts --outfile dist-cli/raw/cdv-linux-x64
+          bun build --compile --minify --env='COMMITDEV_CLI_VERSION*' --target=bun-darwin-arm64 apps/cli/src/index.ts --outfile dist-cli/raw/cdv-darwin-arm64
+          bun build --compile --minify --env='COMMITDEV_CLI_VERSION*' --target=bun-darwin-x64 apps/cli/src/index.ts --outfile dist-cli/raw/cdv-darwin-x64
+          bun build --compile --minify --env='COMMITDEV_CLI_VERSION*' --target=bun-windows-x64 apps/cli/src/index.ts --outfile dist-cli/raw/cdv-windows-x64.exe
 
           tar -czf dist-cli/cdv-linux-x64.tar.gz -C dist-cli/raw cdv-linux-x64
           tar -czf dist-cli/cdv-darwin-arm64.tar.gz -C dist-cli/raw cdv-darwin-arm64

@@ -12,7 +12,9 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { cwd, env, pid, platform } from 'node:process'
 import { config as loadDotEnv } from 'dotenv'
-export const CLI_VERSION = '0.1.0'
+import packageJson from '../package.json'
+
+export const CLI_VERSION = process.env.COMMITDEV_CLI_VERSION ?? packageJson.version
 
 export const EXIT_SUCCESS = 0
 export const EXIT_USER_ERROR = 1

@@ -20,10 +20,11 @@ jobs:
         run: |
           mkdir -p dist-cli
           VERSION="${GITHUB_REF_NAME#cli-v}"
-          bun build --compile --target=bun-linux-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-linux-x64
-          bun build --compile --target=bun-darwin-arm64 apps/cli/src/index.ts --outfile dist-cli/cdv-darwin-arm64
-          bun build --compile --target=bun-darwin-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-darwin-x64
-          bun build --compile --target=bun-windows-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-windows-x64.exe
+          export COMMITDEV_CLI_VERSION="$VERSION"
+          bun build --compile --env='COMMITDEV_CLI_VERSION*' --target=bun-linux-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-linux-x64
+          bun build --compile --env='COMMITDEV_CLI_VERSION*' --target=bun-darwin-arm64 apps/cli/src/index.ts --outfile dist-cli/cdv-darwin-arm64
+          bun build --compile --env='COMMITDEV_CLI_VERSION*' --target=bun-darwin-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-darwin-x64
+          bun build --compile --env='COMMITDEV_CLI_VERSION*' --target=bun-windows-x64 apps/cli/src/index.ts --outfile dist-cli/cdv-windows-x64.exe
           (cd dist-cli && sha256sum cdv-* > SHA256SUMS)
           cat > dist-cli/cli-version.json <<EOF
           {
