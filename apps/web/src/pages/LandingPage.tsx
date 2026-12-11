@@ -109,6 +109,12 @@ export default function LandingPage() {
             >
               Install
             </a>
+            <a
+              className="text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+              href="/pricing"
+            >
+              Pricing
+            </a>
             <button
               type="button"
               onClick={() => void signInWithGitHub()}
@@ -159,6 +165,13 @@ export default function LandingPage() {
             >
               Install
             </button>
+            <a
+              href="/pricing"
+              onClick={() => setMenuOpen(false)}
+              className="block w-full rounded-lg px-3 py-3 text-left hover:bg-[var(--surface)]"
+            >
+              Pricing
+            </a>
             <button
               type="button"
               onClick={() => {
@@ -574,6 +587,9 @@ export default function LandingPage() {
             </button>
             <a href="#install" className="hover:text-[var(--foreground)]">
               Install
+            </a>
+            <a href="/pricing" className="hover:text-[var(--foreground)]">
+              Pricing
             </a>
             <span>© {new Date().getFullYear()} CommitDev</span>
           </div>

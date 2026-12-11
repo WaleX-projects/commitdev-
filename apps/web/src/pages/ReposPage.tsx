@@ -1,5 +1,6 @@
 import { GitBranch, Loader2, Lock, Pause, Play, Plus, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Modal } from '../components/Modal.tsx'
 import { EmptyState, ErrorNotice, PageHeader, SkeletonRows } from '../components/Shared.tsx'
 import { ApiClientError, api, type GitHubRepoItem } from '../lib/api.ts'
@@ -17,6 +18,11 @@ interface RepoRow {
   paused: boolean
 }
 
+interface RunNotice {
+  message: string
+  skipped: boolean
+}
+
 export function ReposPage() {
   const { user } = useAuth()
   const [repos, setRepos] = useState<RepoRow[]>([])
@@ -26,7 +32,7 @@ export function ReposPage() {
   const [draftRepo, setDraftRepo] = useState<RepoRow | null>(null)
   const [draftSha, setDraftSha] = useState('')
   const [triggering, setTriggering] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
+  const [msg, setMsg] = useState<RunNotice | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
   const loadRepos = useCallback(async () => {
@@ -116,7 +122,19 @@ export function ReposPage() {
         sha_to: shaTo || undefined,
         branch: repo.default_branch,
       })
-      setMsg(`Queued manual run ${res.run.id.slice(0, 8)} for ${repo.full_name}.`)
+      setMsg(
+        res.skipped
+          ? {
+              message:
+                res.reason ??
+                `A run for this commit already exists. No new run was started for ${repo.full_name}.`,
+              skipped: true,
+            }
+          : {
+              message: `Queued manual run ${res.run.id.slice(0, 8)} for ${repo.full_name}.`,
+              skipped: false,
+            },
+      )
       setDraftRepo(null)
     } catch (e) {
       setErr(e instanceof ApiClientError ? e.message : getErrorMessage(e))
@@ -148,10 +166,20 @@ export function ReposPage() {
       {err && !draftRepo && <ErrorNotice message={err} onDismiss={() => setErr(null)} />}
       {msg && (
         <div
-          className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,transparent)] px-4 py-3 text-sm text-[var(--success)]"
+          className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-4 py-3 text-sm ${
+            msg.skipped
+              ? 'border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[color-mix(in_srgb,var(--warning)_10%,transparent)] text-[var(--warning)]'
+              : 'border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[color-mix(in_srgb,var(--success)_10%,transparent)] text-[var(--success)]'
+          }`}
           role="status"
+          aria-live="polite"
         >
-          {msg}
+          <span>{msg.message}</span>
+          {msg.skipped && (
+            <Link to="/" className="font-medium underline underline-offset-2">
+              Open inbox
+            </Link>
+          )}
         </div>
       )}
 

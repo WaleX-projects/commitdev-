@@ -13,6 +13,7 @@ import { SettingsPage } from './pages/SettingsPage.tsx'
 
 const LandingPage = lazy(() => import('./pages/LandingPage.tsx'))
 const DraftDetailPage = lazy(() => import('./pages/DraftDetailPage.tsx'))
+const PricingPage = lazy(() => import('./pages/PricingPage.tsx'))
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth()
@@ -64,6 +65,14 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/device" element={<DevicePage />} />
           <Route path="/" element={<AuthAwareHome />} />
+          <Route
+            path="/pricing"
+            element={
+              <Suspense fallback={<div className="min-h-dvh bg-[var(--background)]" />}>
+                <PricingPage />
+              </Suspense>
+            }
+          />
           <Route
             element={
               <RequireAuth>

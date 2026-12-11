@@ -117,6 +117,12 @@ export interface GitHubRepoItem {
   installation_id: number
 }
 
+export interface TriggerRunResponse {
+  run: { id: string; status: string }
+  skipped?: boolean
+  reason?: string
+}
+
 export interface DraftRecord {
   id: string
   run_id: string
@@ -157,7 +163,7 @@ export const api = {
     branch?: string
     platforms?: Platform[]
   }) =>
-    request<{ run: { id: string; status: string } }>('/runs/trigger', {
+    request<TriggerRunResponse>('/runs/trigger', {
       method: 'POST',
       body: { ...input, trigger: 'manual' },
     }),

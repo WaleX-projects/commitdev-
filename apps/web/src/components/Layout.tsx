@@ -1,4 +1,5 @@
 import {
+  DollarSign,
   Download,
   GitBranch,
   History,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { to: '/integrations', label: 'Integrations', icon: Plug },
   { to: '/settings', label: 'Settings', icon: Settings },
   { to: '/download', label: 'CLI', icon: Download },
+  { to: '/pricing', label: 'Pricing', icon: DollarSign },
 ]
 
 export function Layout({ children }: { children?: React.ReactNode }) {
@@ -225,6 +227,14 @@ export function Layout({ children }: { children?: React.ReactNode }) {
             >
               <Download className="h-5 w-5" />
               CLI
+            </NavLink>
+            <NavLink
+              to="/pricing"
+              onClick={() => setMoreOpen(false)}
+              className="flex h-12 items-center gap-3 rounded-lg px-3 text-sm hover:bg-[var(--surface-raised)]"
+            >
+              <DollarSign className="h-5 w-5" />
+              Pricing
             </NavLink>
             <div className="mt-2 border-t border-[var(--border)] pt-2">
               <div className="px-3 py-2 text-sm text-[var(--muted-foreground)]">
