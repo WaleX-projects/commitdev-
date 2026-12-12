@@ -187,64 +187,66 @@ export default function LandingPage() {
       )}
 
       <main>
-        <section className="relative mx-auto max-w-[1120px] px-4 py-16 sm:px-6 sm:py-24 lg:py-32">
-          <div className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[620px] -translate-x-1/2 rounded-full bg-[var(--primary)] opacity-[0.08] blur-[100px]" />
-          <div className="relative mx-auto max-w-3xl text-center">
-            <span className="inline-flex h-8 items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--muted-foreground)]">
-              For developers who build in public
-            </span>
-            <h1 className="mt-6 text-4xl leading-[1.12] font-semibold tracking-[-0.02em] sm:text-5xl lg:text-[64px]">
-              You ship code. The posts write themselves.
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-[var(--muted-foreground)] sm:text-lg">
-              Tag a commit. CommitDev reads your work, asks you a question or two from the terminal,
-              and drafts the post. You approve it. That's it.
-            </p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={() => void signInWithGitHub()}
-                className="flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-foreground)]"
-              >
-                <Github className="h-4 w-4" />
-                Continue with GitHub
-              </button>
-              <button
-                type="button"
-                onClick={scrollInstall}
-                className="h-12 rounded-lg border border-[var(--border)] px-5 text-sm font-medium hover:border-[var(--border-strong)]"
-              >
-                Install the CLI
-              </button>
-            </div>
-          </div>
-          <div className="relative mx-auto mt-12 max-w-3xl reveal">
-            <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_8px_30px_rgba(0,0,0,.35)]">
-              <div className="flex h-10 items-center gap-2 border-b border-[var(--border)] px-4">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--dim)]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--dim)]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--dim)]" />
-              </div>
-              <div className="space-y-2 overflow-x-auto p-4 font-mono text-xs leading-6 sm:text-sm">
-                <div>$ git commit -m "fix: sessions expired after 15 minutes [post]"</div>
-                <div>$ git push</div>
-                <div className="text-[var(--accent)]">commitdev: reading 3 commits...</div>
-                <div className="text-[var(--accent)]">commitdev: 1 question for you. Run cdv</div>
-              </div>
-            </div>
-            <div className="mx-3 -mt-1 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:mx-8 sm:p-5">
-              <div className="mb-3 flex items-center gap-2">
-                <span className="text-xs text-[var(--muted-foreground)]">Sample draft</span>
-                <span className="rounded-full border border-[var(--info)]/30 bg-[var(--info)]/10 px-2 py-0.5 text-xs text-[var(--info)]">
-                  LinkedIn
-                </span>
-              </div>
-              <p className="text-sm leading-6">
-                Users kept getting logged out every 15 minutes. The cause turned out to be one
-                timezone assumption in our session check. Fixed it, added a test, and shipped it
-                this afternoon.
+        <section className="hero relative overflow-hidden py-16 sm:py-24 lg:py-32">
+          <div className="relative mx-auto max-w-[1120px] px-4 sm:px-6">
+            <div className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[620px] -translate-x-1/2 rounded-full bg-[var(--primary)] opacity-[0.08] blur-[100px]" />
+            <div className="relative mx-auto max-w-3xl text-center">
+              <span className="inline-flex h-8 items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--muted-foreground)]">
+                For developers who build in public
+              </span>
+              <h1 className="mt-6 text-4xl leading-[1.12] font-semibold tracking-[-0.02em] sm:text-5xl lg:text-[64px]">
+                You ship code. The posts write themselves.
+              </h1>
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-[var(--muted-foreground)] sm:text-lg">
+                Tag a commit. CommitDev reads your work, asks you a question or two from the
+                terminal, and drafts the post. You approve it. That's it.
               </p>
-              <p className="mt-3 text-sm text-[var(--accent)]">#BuildInPublic #WebDev</p>
+              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => void signInWithGitHub()}
+                  className="flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-foreground)]"
+                >
+                  <Github className="h-4 w-4" />
+                  Continue with GitHub
+                </button>
+                <button
+                  type="button"
+                  onClick={scrollInstall}
+                  className="h-12 rounded-lg border border-[var(--border)] px-5 text-sm font-medium hover:border-[var(--border-strong)]"
+                >
+                  Install the CLI
+                </button>
+              </div>
+            </div>
+            <div className="relative mx-auto mt-12 max-w-3xl reveal">
+              <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[0_8px_30px_rgba(0,0,0,.35)]">
+                <div className="flex h-10 items-center gap-2 border-b border-[var(--border)] px-4">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--dim)]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--dim)]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--dim)]" />
+                </div>
+                <div className="space-y-2 overflow-x-auto p-4 font-mono text-xs leading-6 sm:text-sm">
+                  <div>$ git commit -m "fix: sessions expired after 15 minutes [post]"</div>
+                  <div>$ git push</div>
+                  <div className="text-[var(--accent)]">commitdev: reading 3 commits...</div>
+                  <div className="text-[var(--accent)]">commitdev: 1 question for you. Run cdv</div>
+                </div>
+              </div>
+              <div className="mx-3 -mt-1 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:mx-8 sm:p-5">
+                <div className="mb-3 flex items-center gap-2">
+                  <span className="text-xs text-[var(--muted-foreground)]">Sample draft</span>
+                  <span className="rounded-full border border-[var(--info)]/30 bg-[var(--info)]/10 px-2 py-0.5 text-xs text-[var(--info)]">
+                    LinkedIn
+                  </span>
+                </div>
+                <p className="text-sm leading-6">
+                  Users kept getting logged out every 15 minutes. The cause turned out to be one
+                  timezone assumption in our session check. Fixed it, added a test, and shipped it
+                  this afternoon.
+                </p>
+                <p className="mt-3 text-sm text-[var(--accent)]">#BuildInPublic #WebDev</p>
+              </div>
             </div>
           </div>
         </section>

@@ -150,6 +150,12 @@ button:disabled,
   max-width: 1040px;
   margin: 0 auto;
 }
+.hero {
+  background: linear-gradient(rgba(5, 8, 7, 0.25), rgba(5, 8, 7, 0.45)), url("/commitdev-hero.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 .tabular {
   font-variant-numeric: tabular-nums;
 }
