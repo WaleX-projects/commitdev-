@@ -194,8 +194,16 @@ export default function LandingPage() {
               <span className="inline-flex h-8 items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--muted-foreground)]">
                 For developers who build in public
               </span>
+
+
+
+
+
               <h1 className="mt-6 text-4xl leading-[1.12] font-semibold tracking-[-0.02em] sm:text-5xl lg:text-[64px]">
-                You ship code. The posts write themselves.
+                Writing the post takes longer than the fix.
+                <span className="mt-4 block text-2xl font-medium text-[var(--accent)] sm:text-3xl">
+                  You ship code. The posts write themselves.
+                </span>
               </h1>
               <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-[var(--muted-foreground)] sm:text-lg">
                 Tag a commit. CommitDev reads your work, asks you a question or two from the
@@ -228,12 +236,26 @@ export default function LandingPage() {
                 </div>
                 <div className="space-y-2 overflow-x-auto p-4 font-mono text-xs leading-6 sm:text-sm">
                   <div>$ git commit -m "fix: sessions expired after 15 minutes [post]"</div>
+                  
                   <div>$ git push</div>
-                  <div className="text-[var(--accent)]">commitdev: reading 3 commits...</div>
-                  <div className="text-[var(--accent)]">commitdev: 1 question for you. Run cdv</div>
-                </div>
+                  <div className="text-[var(--accent)]">commitdev: [post] found. Reading this push:</div>
+                  <div className="pl-4">
+                    <span className="text-[var(--success)]">✓</span> 3 commits
+                  </div>
+                  <div className="pl-8 text-[var(--muted-foreground)]">
+                    fix: sessions expired after 15 minutes <span className="text-[var(--accent)]">[post]</span>
+                  </div>
+                  <div className="pl-8 text-[var(--muted-foreground)]">refactor: extract session helper</div>
+                  <div className="pl-8 text-[var(--muted-foreground)]">test: add session expiry regression test</div>
+                  <div className="pl-4">
+                    <span className="text-[var(--success)]">✓</span> code changes in 4 files
+                  </div>
+                  <div className="pl-4">
+                    <span className="text-[var(--success)]">✓</span> pull request, README and your recent posts
+                  </div>
+                  <div className="text-[var(--accent)]">commitdev: 1 question for you. Run cdv</div>            </div>
               </div>
-              <div className="mx-3 -mt-1 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:mx-8 sm:p-5">
+              <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4 sm:p-5">
                 <div className="mb-3 flex items-center gap-2">
                   <span className="text-xs text-[var(--muted-foreground)]">Sample draft</span>
                   <span className="rounded-full border border-[var(--info)]/30 bg-[var(--info)]/10 px-2 py-0.5 text-xs text-[var(--info)]">
@@ -419,9 +441,11 @@ export default function LandingPage() {
                 </p>
               ) : (
                 <>
-                  <h3 className="mt-3 text-lg font-semibold">
-                    Why our timezone assumption expired sessions early
-                  </h3>
+
+                  <h4 className="mt-4 text-sm font-semibold">What went wrong</h4>
+                  <p className="mt-1 text-sm leading-6 text-[var(--muted-foreground)]">
+                    The session check compared expiry times without accounting for the user's timezone.
+                  </p>
                   <p className="mt-3 text-sm leading-6">
                     Users kept getting logged out every 15 minutes.
                   </p>
