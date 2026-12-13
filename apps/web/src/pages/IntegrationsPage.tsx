@@ -23,6 +23,7 @@ export function IntegrationsPage() {
   const connectedParam = searchParams.get('connected')
   const [rows, setRows] = useState<IntegrationRow[]>([])
   const [apiKeys, setApiKeys] = useState<Record<string, string>>({})
+  const [blueskyHandle, setBlueskyHandle] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -51,11 +52,12 @@ export function IntegrationsPage() {
     })
   }, [loadIntegrations])
 
-  async function handleOAuthConnect(platform: 'linkedin' | 'x') {
+  async function handleOAuthConnect(platform: 'linkedin' | 'x' | 'bluesky') {
     setBusy(platform)
     setErr(null)
     try {
-      const { url } = await api.startOAuth(platform)
+      const handle = platform === 'bluesky' ? blueskyHandle.trim().replace(/^@/, '') : undefined
+      const { url } = await api.startOAuth(platform, handle)
       window.location.href = url
     } catch (e) {
       setErr(e instanceof ApiClientError ? e.message : getErrorMessage(e))
@@ -87,12 +89,16 @@ export function IntegrationsPage() {
     setBusy(platform)
     setErr(null)
     try {
-      const { error } = await supabase
-        .from('integrations')
-        .delete()
-        .eq('user_id', user.id)
-        .eq('platform', platform)
-      if (error) throw error
+      if (platform === 'bluesky') {
+        await api.disconnectBluesky()
+      } else {
+        const { error } = await supabase
+          .from('integrations')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('platform', platform)
+        if (error) throw error
+      }
       await loadIntegrations()
       setDisconnect(null)
     } catch (error) {
@@ -134,7 +140,7 @@ export function IntegrationsPage() {
 
       {!loading && (
         <div className="grid gap-4 md:grid-cols-2">
-          {(['linkedin', 'x'] as const).map((pl) => {
+          {(['linkedin', 'x', 'bluesky'] as const).map((pl) => {
             const item = byPlatform.get(pl)
             return (
               <div
@@ -150,14 +156,24 @@ export function IntegrationsPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
+                  {pl === 'bluesky' && (
+                    <input
+                      type="text"
+                      value={blueskyHandle}
+                      onChange={(event) => setBlueskyHandle(event.target.value)}
+                      placeholder="yourname.bsky.social"
+                      aria-label="Bluesky handle"
+                      className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-[#18181b] px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-500"
+                    />
+                  )}
                   <button
                     type="button"
-                    disabled={busy === pl}
+                    disabled={busy === pl || (pl === 'bluesky' && !blueskyHandle.trim())}
                     onClick={() => void handleOAuthConnect(pl)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    {item ? 'Reconnect OAuth' : 'Connect OAuth'}
+                    {item ? 'Reconnect' : 'Connect'}
                   </button>
                   {item && (
                     <button

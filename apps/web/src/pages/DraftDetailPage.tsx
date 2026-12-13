@@ -215,7 +215,14 @@ export default function DraftDetailPage() {
       </div>
     )
 
-  const limit = draft.platform === 'x' ? 280 : draft.platform === 'linkedin' ? 3000 : 100000
+  const limit =
+    draft.platform === 'x'
+      ? 280
+      : draft.platform === 'bluesky'
+        ? 300
+        : draft.platform === 'linkedin'
+          ? 3000
+          : 100000
   const isDraft = draft.status === 'draft'
   const tone =
     draft.status === 'published'
@@ -338,7 +345,7 @@ export default function DraftDetailPage() {
                   ? title
                   : 'Post preview'}
               </div>
-              {draft.platform === 'x' ? (
+              {draft.platform === 'x' || draft.platform === 'bluesky' ? (
                 content
                   .split(/\n---\n/)
                   .filter(Boolean)

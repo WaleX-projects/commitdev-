@@ -71,7 +71,19 @@ export async function cmdConnect(platformArg?: string): Promise<void> {
     return
   }
 
-  const { url } = await serverRequest<{ url: string }>(`/integrations/${platform}/start`, {
+  let startPath = `/integrations/${platform}/start`
+  if (platform === 'bluesky') {
+    ensureTty('Connecting Bluesky requires an interactive terminal.')
+    const handle = await p.text({
+      message: 'Your Bluesky handle:',
+      placeholder: 'yourname.bsky.social',
+      validate: (value) => (value?.trim() ? undefined : 'Enter a Bluesky handle.'),
+    })
+    if (p.isCancel(handle)) return
+    startPath += `?handle=${encodeURIComponent(handle.trim().replace(/^@/, ''))}`
+  }
+
+  const { url } = await serverRequest<{ url: string }>(startPath, {
     accessToken: ctx.accessToken,
   })
   console.log(`Opening ${theme.accent(platform)} authorization in your browser...`)
@@ -103,11 +115,18 @@ export async function cmdDisconnect(platformArg?: string): Promise<void> {
     throw new CliError(`Specify a platform: ${PLATFORMS.join(', ')}`, EXIT_USER_ERROR)
   }
   const ctx = await getAuthenticatedContext()
-  await ctx.supabase
-    .from('integrations')
-    .delete()
-    .eq('user_id', ctx.userId)
-    .eq('platform', platformArg)
+  if (platformArg === 'bluesky') {
+    await serverRequest('/integrations/bluesky', {
+      method: 'DELETE',
+      accessToken: ctx.accessToken,
+    })
+  } else {
+    await ctx.supabase
+      .from('integrations')
+      .delete()
+      .eq('user_id', ctx.userId)
+      .eq('platform', platformArg)
+  }
   console.log(`${theme.success('Disconnected')} ${theme.accent(platformArg)}.`)
 }
 

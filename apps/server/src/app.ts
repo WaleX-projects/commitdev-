@@ -23,6 +23,11 @@ import {
   updateStyleProfileFromEdit,
 } from './agent/runner.ts'
 import {
+  getBlueskyClientMetadata,
+  getBlueskyOAuthClient,
+  linkBlueskyOAuthSession,
+} from './bluesky-oauth.ts'
+import {
   decryptSecret,
   encryptSecret,
   generateDeviceCode,
@@ -733,9 +738,21 @@ export function createApp(deps: AppDependencies = {}) {
   app.get('/integrations/:platform/start', requireAuth, async (c) => {
     const platform = c.req.param('platform')
     const userId = c.get('userId')
+    if (platform === 'bluesky') {
+      const handle = c.req.query('handle')?.trim()
+      if (!handle) {
+        return c.json(errorJson('INVALID_INPUT', 'A Bluesky handle is required'), 400)
+      }
+      const url = await getBlueskyOAuthClient().authorize(handle, {
+        state: userId,
+        scope: 'atproto transition:generic',
+      })
+      return c.json({ url: url.toString() })
+    }
+
     if (platform !== 'linkedin' && platform !== 'x') {
       return c.json(
-        errorJson('INVALID_PLATFORM', 'OAuth is only supported for linkedin and x'),
+        errorJson('INVALID_PLATFORM', 'OAuth is only supported for linkedin, x, and bluesky'),
         400,
       )
     }
@@ -779,10 +796,48 @@ export function createApp(deps: AppDependencies = {}) {
     return c.json({ url: `https://x.com/i/oauth2/authorize?${params}` })
   })
 
+  app.get('/oauth/bluesky/client-metadata.json', (c) => {
+    return c.json(getBlueskyClientMetadata())
+  })
+
   app.get('/integrations/:platform/callback', async (c) => {
     const platform = c.req.param('platform')
     const code = c.req.query('code')
     const stateToken = c.req.query('state')
+
+    if (platform === 'bluesky') {
+      const params = new URL(c.req.url).searchParams
+      const result = await getBlueskyOAuthClient().callback(params)
+      if (
+        !result.state ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          result.state,
+        )
+      ) {
+        return c.json(errorJson('INVALID_STATE', 'Bluesky OAuth state is invalid'), 400)
+      }
+
+      await linkBlueskyOAuthSession(result.session.did, result.state)
+      const { error } = await db.from('integrations').upsert(
+        {
+          user_id: result.state,
+          platform: 'bluesky',
+          account_label: result.session.did,
+          credentials_encrypted: encryptSecret(
+            JSON.stringify({ did: result.session.did }),
+            env.CREDENTIALS_ENCRYPTION_KEY,
+          ),
+          status: 'active',
+        },
+        { onConflict: 'user_id,platform' },
+      )
+      if (error) throw new Error(`Could not save Bluesky integration: ${error.message}`)
+
+      return c.redirect(
+        `${env.WEB_PUBLIC_URL.replace(/\/$/, '')}/integrations?connected=bluesky`,
+        302,
+      )
+    }
 
     if (!code || !stateToken || (platform !== 'linkedin' && platform !== 'x')) {
       return c.json(errorJson('INVALID_CALLBACK', 'Missing code or state'), 400)
@@ -904,6 +959,35 @@ export function createApp(deps: AppDependencies = {}) {
       `${env.WEB_PUBLIC_URL.replace(/\/$/, '')}/integrations?connected=${platform}`,
       302,
     )
+  })
+
+  app.delete('/integrations/bluesky', requireAuth, async (c) => {
+    const userId = c.get('userId')
+    const { data: integration, error: readError } = await db
+      .from('integrations')
+      .select('id, credentials_encrypted')
+      .eq('user_id', userId)
+      .eq('platform', 'bluesky')
+      .maybeSingle()
+
+    if (readError) return c.json(errorJson('DB_ERROR', readError.message), 500)
+    if (!integration) return c.json(errorJson('NOT_FOUND', 'Bluesky is not connected'), 404)
+
+    const credentials = JSON.parse(
+      decryptSecret(integration.credentials_encrypted as string, env.CREDENTIALS_ENCRYPTION_KEY),
+    ) as { did?: string }
+    if (!credentials.did) {
+      return c.json(errorJson('INVALID_INTEGRATION', 'Bluesky account DID is missing'), 500)
+    }
+
+    await getBlueskyOAuthClient().revoke(credentials.did)
+    const { error } = await db
+      .from('integrations')
+      .delete()
+      .eq('id', integration.id as string)
+      .eq('user_id', userId)
+    if (error) return c.json(errorJson('DB_ERROR', error.message), 500)
+    return c.json({ ok: true })
   })
 
   app.put('/integrations/:platform/key', requireAuth, async (c) => {

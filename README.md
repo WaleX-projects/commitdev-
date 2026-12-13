@@ -1,6 +1,6 @@
 # CommitDev
 
-Turn Git coding activity into engaging developer social posts for LinkedIn, X, Dev.to, and Hashnode.
+Turn Git coding activity into engaging developer social posts for LinkedIn, X, Bluesky, Dev.to, and Hashnode.
 
 ## Repository Structure
 
@@ -40,6 +40,7 @@ Turn Git coding activity into engaging developer social posts for LinkedIn, X, D
 - **GitHub App**: Create a GitHub App with **Read-only** permissions for `Contents`, `Metadata`, `Pull requests`, and `Commit statuses`. Subscribe to `push` and `installation` webhook events pointing to `${SERVER_PUBLIC_URL}/webhooks/github` with `GITHUB_WEBHOOK_SECRET`. Set `GITHUB_APP_ID` and newline-escaped `GITHUB_APP_PRIVATE_KEY`.
 - **LinkedIn OAuth**: Enable `openid`, `profile`, and `w_member_social` scopes. Callback URL: `${SERVER_PUBLIC_URL}/integrations/linkedin/callback`.
 - **X OAuth 2.0 (PKCE)**: Enable `tweet.read`, `tweet.write`, `users.read`, `offline.access`. Callback URL: `${SERVER_PUBLIC_URL}/integrations/x/callback`.
+- **Bluesky OAuth**: AT Protocol OAuth metadata is served from `${SERVER_PUBLIC_URL}/oauth/bluesky/client-metadata.json`; the redirect URI is `${SERVER_PUBLIC_URL}/integrations/bluesky/callback`. Users provide their Bluesky handle when connecting.
 - **Dev.to / Hashnode**: Users supply their API keys via `cdv connect devto|hashnode` or `PUT /integrations/:platform/key`.
 
 In production, set `SERVER_PUBLIC_URL` to the public API origin and `WEB_PUBLIC_URL` to the public web-app origin. The Fly deployment pins `SERVER_PUBLIC_URL` to its public hostname in `fly.toml`; remove any Fly secret override for that variable and redeploy if it points elsewhere. Register the LinkedIn callback URL exactly as `${SERVER_PUBLIC_URL}/integrations/linkedin/callback` in the LinkedIn app settings. The server rejects localhost values for either URL in production; localhost URLs in `.env.example` are for local development only.

@@ -26,6 +26,10 @@ describe('parseCommitTags', () => {
       triggered: true,
       platforms: ['devto', 'hashnode'],
     })
+    expect(parseCommitTags(['ship it [post] [bluesky]'])).toEqual({
+      triggered: true,
+      platforms: ['bluesky'],
+    })
   })
 
   it('ignores unknown bracketed tokens', () => {

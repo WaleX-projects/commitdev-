@@ -243,14 +243,21 @@ export function buildOpenApiSpec(serverUrl: string) {
       },
       '/integrations/{platform}/start': {
         get: {
-          summary: 'Get OAuth authorization URL for LinkedIn or X',
+          summary: 'Get OAuth authorization URL for LinkedIn, X, or Bluesky',
           security: bearerSecurity,
           parameters: [
             {
               name: 'platform',
               in: 'path',
               required: true,
-              schema: { type: 'string', enum: ['linkedin', 'x'] },
+              schema: { type: 'string', enum: ['linkedin', 'x', 'bluesky'] },
+            },
+            {
+              name: 'handle',
+              in: 'query',
+              required: false,
+              schema: { type: 'string' },
+              description: 'Required for Bluesky OAuth account discovery.',
             },
           ],
           responses: {
@@ -265,7 +272,7 @@ export function buildOpenApiSpec(serverUrl: string) {
       },
       '/integrations/{platform}/callback': {
         get: {
-          summary: 'OAuth callback for LinkedIn or X',
+          summary: 'OAuth callback for LinkedIn, X, or Bluesky',
           parameters: [
             { name: 'platform', in: 'path', required: true, schema: { type: 'string' } },
             { name: 'code', in: 'query', required: true, schema: { type: 'string' } },
@@ -274,6 +281,28 @@ export function buildOpenApiSpec(serverUrl: string) {
           responses: {
             '302': { description: 'Redirect to web app integrations page' },
             '400': errorResponse,
+          },
+        },
+      },
+      '/integrations/bluesky': {
+        delete: {
+          summary: 'Revoke the connected Bluesky OAuth session',
+          security: bearerSecurity,
+          responses: {
+            '200': { description: 'Bluesky disconnected' },
+            '401': errorResponse,
+            '404': errorResponse,
+          },
+        },
+      },
+      '/oauth/bluesky/client-metadata.json': {
+        get: {
+          summary: 'Public AT Protocol OAuth client metadata for Bluesky',
+          responses: {
+            '200': {
+              description: 'OAuth client metadata document',
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
           },
         },
       },

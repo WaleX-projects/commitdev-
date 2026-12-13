@@ -5,6 +5,7 @@ const LABELS: Record<Platform, { name: string; color: string }> = {
   x: { name: 'X', color: 'var(--foreground)' },
   devto: { name: 'Dev.to', color: 'var(--accent)' },
   hashnode: { name: 'Hashnode', color: 'var(--accent)' },
+  bluesky: { name: 'Bluesky', color: 'var(--info)' },
 }
 
 export function PlatformBadge({ platform }: { platform: Platform }) {

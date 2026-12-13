@@ -51,7 +51,7 @@ ${theme.primary('Drafts & Posts:')}
 ${theme.primary('Control & Diagnostics:')}
   cdv auto on|off               Toggle auto mode for current repo
   cdv pause | resume            Pause/resume CommitDev for current repo
-  cdv connect <platform>        Connect linkedin, x, devto, or hashnode
+  cdv connect <platform>        Connect linkedin, x, devto, hashnode, or bluesky
   cdv disconnect <platform>     Disconnect a platform
   cdv config init|repair       Create or repair local config.json
   cdv config [get|set]         View or update account preferences
@@ -79,8 +79,8 @@ const COMMAND_HELP: Record<string, string> = {
   answer: 'Usage: cdv answer [id]',
   posts: 'Usage: cdv posts [--limit N] [--json]',
   auto: 'Usage: cdv auto on|off',
-  connect: 'Usage: cdv connect <linkedin|x|devto|hashnode>',
-  disconnect: 'Usage: cdv disconnect <linkedin|x|devto|hashnode>',
+  connect: 'Usage: cdv connect <linkedin|x|devto|hashnode|bluesky>',
+  disconnect: 'Usage: cdv disconnect <linkedin|x|devto|hashnode|bluesky>',
   config:
     'Usage: cdv config init|repair | cdv config [get|set] [default_platforms|auto_publish|mode] [value]',
   doctor: 'Usage: cdv doctor [--fix] [--json]',

@@ -58,7 +58,7 @@ export function PostsPage() {
       />
       <fieldset className="flex gap-2 overflow-x-auto pb-1">
         <legend className="sr-only">Platform filter</legend>
-        {(['all', 'linkedin', 'x', 'devto', 'hashnode'] as const).map((p) => (
+        {(['all', 'linkedin', 'x', 'devto', 'hashnode', 'bluesky'] as const).map((p) => (
           <button
             key={p}
             type="button"
@@ -73,7 +73,9 @@ export function PostsPage() {
                   ? 'X'
                   : p === 'linkedin'
                     ? 'LinkedIn'
-                    : 'Hashnode'}
+                    : p === 'bluesky'
+                      ? 'Bluesky'
+                      : 'Hashnode'}
           </button>
         ))}
       </fieldset>
@@ -121,7 +123,9 @@ export function PostsPage() {
                           ? 'X'
                           : post.platform === 'linkedin'
                             ? 'LinkedIn'
-                            : 'Hashnode'}
+                            : post.platform === 'bluesky'
+                              ? 'Bluesky'
+                              : 'Hashnode'}
                     </span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>

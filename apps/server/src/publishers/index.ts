@@ -2,6 +2,7 @@ import type { Platform } from '@commitdev/shared'
 import { decryptSecret, encryptSecret } from '../crypto.ts'
 import { getServiceSupabase } from '../db.ts'
 import { getEnv } from '../env.ts'
+import { BlueskyPublisher } from './bluesky.ts'
 import { DevtoPublisher } from './devto.ts'
 import { HashnodePublisher } from './hashnode.ts'
 import { LinkedInPublisher } from './linkedin.ts'
@@ -21,6 +22,7 @@ const publishers: Record<Platform, Publisher> = {
   x: new XPublisher(),
   devto: new DevtoPublisher(),
   hashnode: new HashnodePublisher(),
+  bluesky: new BlueskyPublisher(),
 }
 
 export function getPublisher(platform: Platform): Publisher {

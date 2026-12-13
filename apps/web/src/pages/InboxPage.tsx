@@ -562,7 +562,7 @@ export function InboxPage() {
               )}
 
               <textarea
-                rows={draft.platform === 'x' ? 4 : 7}
+                rows={draft.platform === 'x' || draft.platform === 'bluesky' ? 4 : 7}
                 value={editState.content}
                 onChange={(e) =>
                   setEdits((p) => ({

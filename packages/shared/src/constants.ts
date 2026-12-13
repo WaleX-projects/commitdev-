@@ -1,4 +1,4 @@
-export const PLATFORMS = ['linkedin', 'x', 'devto', 'hashnode'] as const
+export const PLATFORMS = ['linkedin', 'x', 'devto', 'hashnode', 'bluesky'] as const
 export type Platform = (typeof PLATFORMS)[number]
 
 export const REPO_MODES = ['tag', 'auto'] as const

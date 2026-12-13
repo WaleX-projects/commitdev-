@@ -201,8 +201,15 @@ export const api = {
       body: input,
     }),
 
-  startOAuth: (platform: 'linkedin' | 'x') =>
-    request<{ url: string }>(`/integrations/${platform}/start`),
+  startOAuth: (platform: 'linkedin' | 'x' | 'bluesky', handle?: string) =>
+    request<{ url: string }>(
+      `/integrations/${platform}/start${handle ? `?handle=${encodeURIComponent(handle)}` : ''}`,
+    ),
+
+  disconnectBluesky: () =>
+    request<{ ok: boolean }>('/integrations/bluesky', {
+      method: 'DELETE',
+    }),
 
   saveIntegrationKey: (platform: 'devto' | 'hashnode', api_key: string) =>
     request<{ integration: Record<string, unknown> }>(`/integrations/${platform}/key`, {

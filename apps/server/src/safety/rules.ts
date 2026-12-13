@@ -79,6 +79,21 @@ export function validateDraftRules(draft: DraftValidationInput, isPrivateRepo: b
     if (hashtags > 2) {
       errors.push(`X allows at most 2 hashtags (found ${hashtags})`)
     }
+  } else if (draft.platform === 'bluesky') {
+    const parts = content.split(/\r?\n---\r?\n/)
+    if (parts.length > 6) {
+      errors.push(`Bluesky thread has ${parts.length} posts; maximum 6 allowed`)
+    }
+    parts.forEach((part, idx) => {
+      const length = [...part.trim()].length
+      if (length > 300) {
+        errors.push(`Bluesky post #${idx + 1} is ${length} characters (max 300)`)
+      }
+    })
+    const hashtags = countHashtags(content)
+    if (hashtags > 2) {
+      errors.push(`Bluesky allows at most 2 hashtags (found ${hashtags})`)
+    }
   } else if (draft.platform === 'linkedin') {
     if (content.length > 3000) {
       errors.push(`LinkedIn post is ${content.length} chars (max 3000)`)

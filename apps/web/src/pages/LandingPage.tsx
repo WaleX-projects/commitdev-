@@ -9,7 +9,7 @@ const FAQ = [
     'Does it publish without asking?',
     'No. Every post waits for your approval. Auto-publish is an opt-in setting and only applies to commits you tagged.',
   ],
-  ['Which platforms are supported?', 'LinkedIn, X, Dev.to and Hashnode.'],
+  ['Which platforms are supported?', 'LinkedIn, X, Bluesky, Dev.to and Hashnode.'],
   [
     'Does it read my private repos?',
     'Only repos you explicitly link. For private repos, posts never include more than a few lines of code.',
@@ -27,7 +27,7 @@ const FAQ = [
 export default function LandingPage() {
   const { signInWithGitHub, authError, clearAuthError } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [platform, setPlatform] = useState<'X' | 'LinkedIn' | 'Dev.to'>('LinkedIn')
+  const [platform, setPlatform] = useState<'X' | 'LinkedIn' | 'Bluesky' | 'Dev.to'>('LinkedIn')
   const [answer, setAnswer] = useState<'yes' | 'no' | 'skip'>('yes')
   const [copyFeedback, setCopyFeedback] = useState<{ message: string; error: boolean } | null>(null)
 
@@ -405,9 +405,9 @@ export default function LandingPage() {
           <div className="mx-auto mt-8 max-w-3xl reveal">
             <div
               role="tablist"
-              className="grid grid-cols-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1"
+              className="grid grid-cols-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1"
             >
-              {(['X', 'LinkedIn', 'Dev.to'] as const).map((p) => (
+              {(['X', 'LinkedIn', 'Bluesky', 'Dev.to'] as const).map((p) => (
                 <button
                   key={p}
                   type="button"
@@ -438,6 +438,11 @@ export default function LandingPage() {
                   <br />
                   The cause was a timezone assumption in our session check. Fixed it, added a test,
                   and shipped it this afternoon.
+                </p>
+              ) : platform === 'Bluesky' ? (
+                <p className="mt-3 text-sm leading-6">
+                  Fixed a session bug and added a regression test. The useful part wasn’t a
+                  complicated fix—it was finding the timezone assumption behind it.
                 </p>
               ) : (
                 <>

@@ -103,6 +103,21 @@ describe('validateDraftRules', () => {
     expect(bad.some((e) => e.includes('markdown headings'))).toBe(true)
   })
 
+  it('enforces Bluesky post and thread limits', () => {
+    const tooLong = validateDraftRules({ platform: 'bluesky', content: 'a'.repeat(301) }, false)
+    expect(tooLong.some((error) => error.includes('max 300'))).toBe(true)
+
+    const tooManyPosts = validateDraftRules(
+      { platform: 'bluesky', content: Array(7).fill('short post').join('\n---\n') },
+      false,
+    )
+    expect(tooManyPosts.some((error) => error.includes('maximum 6'))).toBe(true)
+
+    expect(
+      validateDraftRules({ platform: 'bluesky', content: 'A short post #BuildInPublic' }, false),
+    ).toEqual([])
+  })
+
   it('enforces private repo max 3 lines per code block', () => {
     const content = `${'word '.repeat(310)}\n\n## Details\n\n\`\`\`ts\n1\n2\n3\n4\n\`\`\``
     const errs = validateDraftRules({ platform: 'devto', title: 'Test', content }, true)

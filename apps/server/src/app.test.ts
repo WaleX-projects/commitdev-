@@ -174,6 +174,14 @@ describe('Server HTTP API', () => {
     expect(spec.openapi).toBe('3.1.0')
     expect(spec.paths['/auth/device/start']).toBeDefined()
     expect(spec.paths['/webhooks/github']).toBeDefined()
+    expect(spec.paths['/integrations/bluesky']).toBeDefined()
+    expect(spec.paths['/oauth/bluesky/client-metadata.json']).toBeDefined()
+
+    const metadataRes = await app.request('/oauth/bluesky/client-metadata.json')
+    expect(metadataRes.status).toBe(200)
+    const metadata = (await metadataRes.json()) as { redirect_uris: string[]; client_id: string }
+    expect(metadata.client_id).toBe('http://localhost')
+    expect(metadata.redirect_uris).toEqual(['http://127.0.0.1:8787/integrations/bluesky/callback'])
   })
 
   it('serves public CLI configuration without exposing server-only credentials', async () => {
