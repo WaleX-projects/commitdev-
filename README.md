@@ -29,7 +29,7 @@ Turn Git coding activity into engaging developer social posts for LinkedIn, X, B
    bun run --filter @commitdev/server dev
    ```
 
-   Or via Docker Compose:
+   Local development uses Bun. Production Docker deployments run the server on Node.js 22, as required by the AT Protocol OAuth client’s SSRF-safe fetch implementation. Docker Compose builds this production image:
 
    ```sh
    docker compose up --build

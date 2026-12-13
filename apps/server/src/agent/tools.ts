@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import { PLATFORMS, type Platform } from '@commitdev/shared'
 import { z } from 'zod'
 import type { ServiceSupabase } from '../db.ts'
@@ -380,7 +381,7 @@ export async function executeAgentTool(
         let answerText = '(no answer)'
 
         while (Date.now() < deadline) {
-          await Bun.sleep(pollMs)
+          await sleep(pollMs)
           const { data: updated } = await ctx.db
             .from('agent_questions')
             .select('status, answer')

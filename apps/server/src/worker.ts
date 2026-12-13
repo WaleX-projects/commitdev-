@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { BedrockLlmClient, type LlmClient } from './agent/llm.ts'
 import { executeAgentRun } from './agent/runner.ts'
 import { getServiceSupabase } from './db.ts'
@@ -71,7 +72,7 @@ export class AgentWorker {
       logger.info('Waiting for in-flight runs to finish', {
         count: this.activeRuns.size,
       })
-      await Promise.race([Promise.allSettled([...this.activeRuns]), Bun.sleep(timeoutMs)])
+      await Promise.race([Promise.allSettled([...this.activeRuns]), sleep(timeoutMs)])
     }
 
     if (this.activeRuns.size > 0) {

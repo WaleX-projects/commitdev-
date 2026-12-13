@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { Platform } from '@commitdev/shared'
 
 export interface DraftRecord {
@@ -68,7 +69,7 @@ export async function withTransientRetry<T>(fn: () => Promise<T>, maxAttempts = 
       if (!isTransient || attempt === maxAttempts) {
         throw err
       }
-      await Bun.sleep(250 * 2 ** (attempt - 1))
+      await sleep(250 * 2 ** (attempt - 1))
     }
   }
   throw lastErr

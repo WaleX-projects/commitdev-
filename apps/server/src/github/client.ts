@@ -1,4 +1,5 @@
 import { createSign } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { getEnv } from '../env.ts'
 
 export class GitHubAccessError extends Error {
@@ -108,7 +109,7 @@ export class GitHubClient {
         const retryAfter = res.headers.get('retry-after')
         if (retryAfter) {
           const waitSec = Math.min(Number(retryAfter) || 2, 30)
-          await Bun.sleep(waitSec * 1000)
+          await sleep(waitSec * 1000)
           continue
         }
       }

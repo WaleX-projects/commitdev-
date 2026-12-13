@@ -13,8 +13,10 @@
     "@atproto/api": "^0.34.0",
     "@atproto/oauth-client-node": "^0.6.0",
     "@commitdev/shared": "workspace:*",
+    "@hono/node-server": "^1.19.11",
     "@supabase/supabase-js": "2.120.0",
     "hono": "4.13.23",
+    "tsx": "^4.20.6",
     "zod": "4.6.7"
   }
 }
