@@ -7,6 +7,9 @@
 app = 'server-silent-sun-1695'
 primary_region = 'cdg'
 
+[env]
+  SERVER_PUBLIC_URL = 'https://server-silent-sun-1695.fly.dev'
+
 [build]
   dockerfile = "apps/server/Dockerfile"
 [http_service]

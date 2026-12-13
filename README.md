@@ -42,6 +42,8 @@ Turn Git coding activity into engaging developer social posts for LinkedIn, X, D
 - **X OAuth 2.0 (PKCE)**: Enable `tweet.read`, `tweet.write`, `users.read`, `offline.access`. Callback URL: `${SERVER_PUBLIC_URL}/integrations/x/callback`.
 - **Dev.to / Hashnode**: Users supply their API keys via `cdv connect devto|hashnode` or `PUT /integrations/:platform/key`.
 
+In production, set `SERVER_PUBLIC_URL` to the public API origin and `WEB_PUBLIC_URL` to the public web-app origin. The Fly deployment pins `SERVER_PUBLIC_URL` to its public hostname in `fly.toml`; remove any Fly secret override for that variable and redeploy if it points elsewhere. Register the LinkedIn callback URL exactly as `${SERVER_PUBLIC_URL}/integrations/linkedin/callback` in the LinkedIn app settings. The server rejects localhost values for either URL in production; localhost URLs in `.env.example` are for local development only.
+
 ## CLI Usage & Release
 
 For a source checkout, install the CLI globally with Bun:

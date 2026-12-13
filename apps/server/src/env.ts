@@ -31,32 +31,52 @@ function hydrateProcessEnvFromRoot(): void {
 
 hydrateProcessEnvFromRoot()
 
-const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().positive().default(8787),
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_ANON_KEY: z.string().min(1),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  GITHUB_APP_ID: z.string().default(''),
-  GITHUB_APP_PRIVATE_KEY: z.string().default(''),
-  GITHUB_WEBHOOK_SECRET: z.string().default(''),
-  AWS_REGION: z.string().min(1).default('us-east-1'),
-  AWS_ACCESS_KEY_ID: z.string().default(''),
-  AWS_SECRET_ACCESS_KEY: z.string().default(''),
-  //ANTHROPIC_API_KEY: z.string().default(''),
-  AGENT_MODEL: z.string().min(1).default('global.moonshotai.kimi-k3'),
-  SERVER_PUBLIC_URL: z.string().url().default('https://server-silent-sun-1695.fly.dev'),
-  WEB_PUBLIC_URL: z.string().url().default('http://localhost:5173'),
-  CREDENTIALS_ENCRYPTION_KEY: z.string().min(1),
-  WORKER_CONCURRENCY: z.coerce.number().int().positive().max(20).default(2),
-  PUBLISH_DRY_RUN: z.enum(['0', '1']).default('0'),
-  CLI_LATEST_VERSION: z.string().default('0.1.0'),
-  CLI_DOWNLOAD_URL: z.string().default(''),
-  LINKEDIN_CLIENT_ID: z.string().default(''),
-  LINKEDIN_CLIENT_SECRET: z.string().default(''),
-  X_CLIENT_ID: z.string().default(''),
-  X_CLIENT_SECRET: z.string().default(''),
-})
+const EnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().positive().default(8787),
+    SUPABASE_URL: z.string().url(),
+    SUPABASE_ANON_KEY: z.string().min(1),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+    GITHUB_APP_ID: z.string().default(''),
+    GITHUB_APP_PRIVATE_KEY: z.string().default(''),
+    GITHUB_WEBHOOK_SECRET: z.string().default(''),
+    AWS_REGION: z.string().min(1).default('us-east-1'),
+    AWS_ACCESS_KEY_ID: z.string().default(''),
+    AWS_SECRET_ACCESS_KEY: z.string().default(''),
+    //ANTHROPIC_API_KEY: z.string().default(''),
+    AGENT_MODEL: z.string().min(1).default('global.moonshotai.kimi-k3'),
+    SERVER_PUBLIC_URL: z.string().url().default('https://server-silent-sun-1695.fly.dev'),
+    WEB_PUBLIC_URL: z.string().url().default('http://localhost:5173'),
+    CREDENTIALS_ENCRYPTION_KEY: z.string().min(1),
+    WORKER_CONCURRENCY: z.coerce.number().int().positive().max(20).default(2),
+    PUBLISH_DRY_RUN: z.enum(['0', '1']).default('0'),
+    CLI_LATEST_VERSION: z.string().default('0.1.0'),
+    CLI_DOWNLOAD_URL: z.string().default(''),
+    LINKEDIN_CLIENT_ID: z.string().default(''),
+    LINKEDIN_CLIENT_SECRET: z.string().default(''),
+    X_CLIENT_ID: z.string().default(''),
+    X_CLIENT_SECRET: z.string().default(''),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return
+
+    for (const key of ['SERVER_PUBLIC_URL', 'WEB_PUBLIC_URL'] as const) {
+      const hostname = new URL(env[key]).hostname
+      if (
+        hostname === 'localhost' ||
+        hostname.endsWith('.localhost') ||
+        hostname === '127.0.0.1' ||
+        hostname === '[::1]'
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'must use a public URL in production; localhost URLs are only for development',
+        })
+      }
+    }
+  })
 
 export type Env = z.infer<typeof EnvSchema>
 

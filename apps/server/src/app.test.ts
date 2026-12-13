@@ -21,6 +21,25 @@ beforeAll(() => {
   })
 })
 
+describe('production public URL configuration', () => {
+  it('rejects localhost callback and web redirect URLs', () => {
+    const config = {
+      NODE_ENV: 'production',
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: 'test-anon-key',
+      SUPABASE_SERVICE_ROLE_KEY: 'test-service-key',
+      CREDENTIALS_ENCRYPTION_KEY: TEST_KEY,
+    }
+
+    expect(() => loadEnv({ ...config, SERVER_PUBLIC_URL: 'http://localhost:8787' })).toThrow(
+      'SERVER_PUBLIC_URL',
+    )
+    expect(() => loadEnv({ ...config, WEB_PUBLIC_URL: 'http://localhost:5173' })).toThrow(
+      'WEB_PUBLIC_URL',
+    )
+  })
+})
+
 type TableStore = Record<string, Array<Record<string, unknown>>>
 
 function createMockDb(initial: Partial<TableStore> = {}) {
